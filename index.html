@@ -855,6 +855,11 @@ function buildFlow(){
       const nx=x+DX[k], ny=y+DY[k];
       if(!inb(nx,ny)) continue;
       const ni=idx(nx,ny);
+      /* a diagonal is only a real step if both orthogonal corners are open —
+         same rule the distance BFS uses. Without this the flow could point
+         straight through a wall corner, and a hostile whose body can't cut the
+         corner would wedge there forever. */
+      if(DX[k]&&DY[k] && (!walkTile(idx(nx,y))||!walkTile(idx(x,ny)))) continue;
       if(flowD[ni]<best){ best=flowD[ni]; bx=DX[k]; by=DY[k]; }
     }
     const m=Math.hypot(bx,by)||1;
@@ -2084,17 +2089,16 @@ function enemyUpdate(dt){
     e.vx += (dx*sp - e.vx)*k;
     e.vy += (dy*sp - e.vy)*k;
 
-    /* move one axis at a time so the road edge is a wall you slide along,
-       never a line you can drift through. Test the leading *edge* of the body
-       (center + radius), not just the center, so no part of a hostile ever
-       overlaps a wall tile. rr is capped so wide units on 1-tile lanes still
-       pass. */
-    const rr = Math.min(e.r*.7, 13);
+    /* move one axis at a time so a wall is something you slide *along*: if the
+       centre's next step would leave the lane on one axis, damp that axis but
+       let the other keep carrying the hostile down the road. This per-axis
+       slide is what guarantees forward progress and stops units wedging; the
+       containment pass below then trims the body off any wall it overlaps. */
     const nx = e.x + e.vx*dt, ny = e.y + e.vy*dt;
     if(!onRoad){ e.x = nx; e.y = ny; }             // recovering — move freely
     else {
-      if(walkAt(nx + (e.vx>0?rr:e.vx<0?-rr:0), e.y)) e.x = nx; else e.vx *= -.15;
-      if(walkAt(e.x, ny + (e.vy>0?rr:e.vy<0?-rr:0))) e.y = ny; else e.vy *= -.15;
+      if(walkAt(nx, e.y)) e.x = nx; else e.vx *= -.15;
+      if(walkAt(e.x, ny)) e.y = ny; else e.vy *= -.15;
     }
 
     /* short-range blink: phase forward along the lane every few seconds */
@@ -2130,17 +2134,44 @@ function enemyUpdate(dt){
       }
     }
 
-    /* containment: keep the whole *body* inside the lane, not just the centre.
-       wobble and separation can drift a hostile until its edge overlaps a wall
-       tile — this snaps that edge back to the tile boundary on every side, so
-       nothing ever visibly clips through rock. Capped at ~T/2 so a wide unit on
-       a one-tile lane stays centred instead of fighting two walls at once. */
+    /* soft centring: a continuous, gentle pull toward the lane centreline on the
+       axis *across* the flow — so small bodies ride the middle of the road and
+       stop clipping the walls, while the along-lane motion is never touched.
+       Small units only (a brute/titan/boss is wider than a lane; those just
+       overlap terrain, which reads fine at that size). No snap, no velocity
+       change — it can't wedge, and the backstop below covers anything odd. */
+    if(onRoad && e.r<=13 && (fxv||fyv)){
+      const c = Math.min(1, dt*6);
+      if(Math.abs(fxv) >= Math.abs(fyv)) e.y += ((ty+.5)*T - e.y)*c;   // flow across x → centre in y
+      else                               e.x += ((tx+.5)*T - e.x)*c;   // flow across y → centre in x
+    }
+
+    /* anti-wedge backstop: whatever the geometry or body size, a hostile that
+       has barely moved for ~1.5s while alive on a lane gets marched straight to
+       the lowest-cost adjacent lane tile. Guarantees a wave can never hang on a
+       stuck unit. Keyed on real displacement, so a legitimately slowed/frozen
+       unit (which still drifts several px/s) never trips it. */
     if(onRoad){
-      const cr = Math.min(e.r, T*.46);
-      if(!walkAt(e.x+cr, e.y)) e.x = Math.floor((e.x+cr)/T)*T - cr - .01;
-      if(!walkAt(e.x-cr, e.y)) e.x = (Math.floor((e.x-cr)/T)+1)*T + cr + .01;
-      if(!walkAt(e.x, e.y+cr)) e.y = Math.floor((e.y+cr)/T)*T - cr - .01;
-      if(!walkAt(e.x, e.y-cr)) e.y = (Math.floor((e.y-cr)/T)+1)*T + cr + .01;
+      e.wChk = (e.wChk||0) + dt;
+      if(e.wChk >= .5){
+        const d2 = (e.x-(e.wX!=null?e.wX:e.x))**2 + (e.y-(e.wY!=null?e.wY:e.y))**2;
+        e.wedgeT = (e.wX!=null && d2 < 9) ? (e.wedgeT||0)+e.wChk : 0;   // <3px in .5s
+        e.wX=e.x; e.wY=e.y; e.wChk=0;
+      }
+      if(e.wedgeT > 1.5){
+        let bi=-1, bd=flowD[ti];
+        for(let n=0;n<8;n++){ const gx=tx+DX[n], gy=ty+DY[n];
+          if(!inb(gx,gy)) continue; const gi=idx(gx,gy);
+          if(!walkTile(gi)) continue;
+          if(DX[n]&&DY[n] && (!walkTile(idx(gx,ty))||!walkTile(idx(tx,gy)))) continue;
+          if(flowD[gi]<bd){ bd=flowD[gi]; bi=gi; } }
+        const gxw = bi>=0 ? ((bi%GW)+.5)*T : core.x;
+        const gyw = bi>=0 ? (((bi/GW)|0)+.5)*T : core.y;
+        const mvx=gxw-e.x, mvy=gyw-e.y, md=Math.hypot(mvx,mvy)||1;
+        const step = Math.max(e.spd*slowF, 45)*dt;
+        e.x += mvx/md*Math.min(md,step); e.y += mvy/md*Math.min(md,step);
+        e.vx = mvx/md*e.spd; e.vy = mvy/md*e.spd;
+      }
     }
 
     /* core contact */
