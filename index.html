@@ -26,8 +26,12 @@
   /* instruction text swaps with the input device */
   body.touch .pconly{display:none}
   body:not(.touch) .tonly{display:none}
-  /* keyboard hints mean nothing to a finger */
+  /* keyboard hints mean nothing to a finger, and on a phone the icon + price
+     say enough — drop the tower names too */
   body.touch .tbtn .key{display:none}
+  body.touch .tbtn .nm{display:none}
+  body.touch .tbtn{width:56px}
+  body.touch .tbtn .ic{font-size:24px}
 
   /* ---------------------------------------------------------------- HUD -- */
   #hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
@@ -80,11 +84,10 @@
   /* ------------------------------------------------------------ abilities */
   #abilBar{position:absolute;left:calc(14px + env(safe-area-inset-left));
     bottom:calc(96px + env(safe-area-inset-bottom));display:flex;gap:7px;pointer-events:auto}
-  .abtn{position:relative;width:56px;height:56px;border-radius:8px;overflow:hidden;cursor:pointer;
+  .abtn{position:relative;width:64px;height:64px;border-radius:50%;overflow:hidden;cursor:pointer;
     background:rgba(10,16,34,.86);border:1px solid rgba(120,200,255,.26);color:#cfe9ff;
-    font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  .abtn .ic{font-size:19px}
-  .abtn .nm{font-size:8.5px;letter-spacing:1px;opacity:.8}
+    font-family:inherit;display:flex;align-items:center;justify-content:center}
+  .abtn .ic{font-size:27px}
   .abtn .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(4,8,20,.82);
     transform-origin:bottom;pointer-events:none}
   .abtn.rdy{border-color:#6affd8;box-shadow:0 0 20px rgba(80,255,210,.35)}
@@ -232,9 +235,8 @@
     .tbtn{width:64px;padding:7px 3px 6px;flex:0 0 auto}
     .tbtn .ic{font-size:21px}
     .tbtn .nm{font-size:10px}
-    .abtn{width:62px;height:62px}
-    .abtn .ic{font-size:22px}
-    .abtn .nm{font-size:9px}
+    .abtn{width:70px;height:70px}
+    .abtn .ic{font-size:30px}
     #toast{bottom:calc(180px + env(safe-area-inset-bottom))}
     .mini-btn{padding:11px 4px;font-size:12.5px}
     #goBtn{padding:14px 24px;font-size:15px}
@@ -332,16 +334,13 @@
       <kbd>LMB</kbd> build / select &nbsp; <kbd>RMB</kbd>+drag or <kbd>WASD</kbd> pan &nbsp;
       <kbd>wheel</kbd> zoom<br>
       <kbd>1</kbd>–<kbd>9</kbd> pick tower &nbsp; <kbd>U</kbd> upgrade &nbsp; <kbd>X</kbd> sell &nbsp;
-      <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> abilities<br>
+      <kbd>Q</kbd> ult<br>
       <kbd>SPACE</kbd> send wave early (bonus ◆) &nbsp; <kbd>TAB</kbd> fast forward &nbsp;
       <kbd>P</kbd> pause &nbsp; <kbd>ESC</kbd> cancel
       </span>
       <span class="tonly">
-      <b>TAP</b> a tower card, tap the map, then <b style="color:#6affd8">✓</b> to build —
-      or <b>DRAG</b> a card straight onto the field<br>
-      <b>DRAG</b> the map to pan · <b>PINCH</b> to zoom · tap a tower to inspect<br>
-      <b style="color:#8effc4">SEND WAVE ▶</b> starts early for bonus ◆ ·
-      <b>▶▶</b> fast forward
+      Tap a card · tap the map · <b style="color:#6affd8">✓</b><br>
+      Drag to pan · pinch to zoom
       </span>
     </div>
     <div class="legend">Every wave grants a boon. Towers upgrade forever. The map is different
@@ -398,21 +397,18 @@
       <kbd>RMB</kbd> drag to pan (or <kbd>WASD</kbd> / arrows) · <kbd>wheel</kbd> or pinch to zoom<br>
       <kbd>1</kbd>–<kbd>9</kbd> select tower type · <kbd>U</kbd> upgrade · <kbd>X</kbd> sell ·
       <kbd>T</kbd> targeting<br>
-      <kbd>Q</kbd> airstrike · <kbd>E</kbd> cryo pulse · <kbd>R</kbd> overdrive · <kbd>F</kbd> repair core<br>
+      <kbd>Q</kbd> fire your ult — chosen after the first wave<br>
       <kbd>SPACE</kbd> send wave early · <kbd>TAB</kbd> or the <b style="color:#8fd8ff">▶▶</b>
         button for 2×/3× speed · <kbd>P</kbd> pause<br><br>
       </span>
       <span class="tonly">
-      <b>BUILD</b> — tap a tower card, tap the map to drop a ghost, drag the ghost to
-        fine-tune, then <b style="color:#6affd8">✓</b> to build or
-        <b style="color:#ff8fa8">✕</b> to cancel. You can also drag a card straight
-        onto the field.<br>
-      <b>CAMERA</b> — drag with one finger to pan, pinch to zoom.<br>
-      <b>TOWERS</b> — tap one to select it, then UPGRADE / targeting / SELL in its panel.<br>
-      <b>ABILITIES</b> — bottom-left. ✹ STRIKE asks for a target: tap the map, adjust,
-        then <b style="color:#6affd8">✓</b> to fire. The rest fire instantly.<br>
-      <b>WAVES</b> — <b style="color:#8effc4">SEND WAVE ▶</b> starts early for bonus ◆ ·
-        <b>▶▶</b> cycles 1×/2×/3× speed.<br><br>
+      Tap a card, tap the map, then <b style="color:#6affd8">✓</b> —
+        or drag a card straight onto the field.<br>
+      Drag to pan · pinch to zoom · tap a tower to manage it.<br>
+      Clear the first wave to pick your <b style="color:#8fd8ff">ULT</b> —
+        the round button, bottom-left.<br>
+      <b style="color:#8effc4">SEND WAVE ▶</b> starts early for bonus ◆ ·
+        <b>▶▶</b> speeds up.<br><br>
       </span>
       <b style="color:#8fd8ff">RULES</b><br>
       • Every hostile walks the roads from the portals to your core — nothing cuts
@@ -559,7 +555,7 @@ const META_DEFS = [
   { id:'mLey',   name:'Ley Attunement',  desc:l=>`ley crystals give +${35+l*12}%`, base:130, mul:1.8  },
   { id:'mRush',  name:'Forward Command', desc:l=>`+${l*20}% rush bonus ◆`,         base:100, mul:1.65 },
   { id:'mCard',  name:'Tactician',       desc:l=>`+${l} boon choice${l===1?'':'s'}`,base:250, mul:3.0, max:3 },
-  { id:'mAbil',  name:'Uplink Array',    desc:l=>`-${l*7}% ability cooldown`,      base:80,  mul:1.6, max:8 },
+  { id:'mAbil',  name:'Uplink Array',    desc:l=>`-${l*7}% ult cooldown`,          base:80,  mul:1.6, max:8 },
   { id:'mRegen', name:'Nanoforge',       desc:l=>`core repairs ${l*3}% per wave`,  base:120, mul:1.75 },
 ];
 let meta = { cores:0, best:0, bestKills:0, runs:0 };
@@ -1022,10 +1018,11 @@ function newGame(){
     scrap: 500 + meta.mStart*80,
     coreHp:maxHp, coreMax:maxHp, kills:0, spawned:0, queue:[], leaked:0,
     sel:null, place:null, boons:[], t:0, unlocked:{},
-    abil:{ strike:{cd:0,max:34,ic:'✹',nm:'STRIKE',key:'Q',aim:1},
-           freeze:{cd:0,max:26,ic:'❄',nm:'FREEZE',key:'E'},
-           over:  {cd:0,max:42,ic:'⏩',nm:'OVERDRIVE',key:'R'},
-           repair:{cd:0,max:0, ic:'✚',nm:'REPAIR',key:'F',cost:1} },
+    ult:null,
+    abil:{ strike:{cd:0,max:34,ic:'✹',nm:'STRIKE',aim:1},
+           freeze:{cd:0,max:26,ic:'❄',nm:'FREEZE'},
+           over:  {cd:0,max:42,ic:'⏩',nm:'OVERDRIVE'},
+           repair:{cd:0,max:0, ic:'✚',nm:'REPAIR',cost:1} },
     overT:0, freezeT:0, armed:null,
   };
   cam.x = cam.tx = core.x; cam.y = cam.ty = core.y;
@@ -1674,6 +1671,7 @@ function shotUpdate(dt){
 /* ============================================================== ABILITIES = */
 function abilReady(k){ return G.abil[k].cd<=0; }
 function useAbility(k, wx, wy){
+  if(k !== G.ult) return;      // one chosen ult per run, nothing else fires
   const a = G.abil[k];
   if(k==='repair'){
     const missing = G.coreMax - G.coreHp;
@@ -1690,7 +1688,6 @@ function useAbility(k, wx, wy){
   if(k==='strike'){
     if(wx==null){
       G.armed = G.armed==='strike'?null:'strike'; pend = null;
-      if(IS_TOUCH && G.armed) toast('TAP THE MAP TO AIM · ✓ TO FIRE');
       updateAbil(); return;
     }
     const dmg = 340*Math.pow(1.26, G.wave-1)*mods.dmg*mods.abilPow;
@@ -1763,7 +1760,7 @@ const BOONS = [
     f:m=>{ const add=G.coreMax*.10*m; G.coreMax+=add; G.coreHp=G.coreMax; } },
   { id:'regen',ic:'✚', name:'Nanoswarm',     d:m=>`core repairs ${2*m}% each wave`,
     f:m=>{ mods.coreRegen += .02*m; } },
-  { id:'abil', ic:'✹', name:'Command Uplink',d:m=>`abilities ${8*m}% stronger, ${6*m}% faster`,
+  { id:'abil', ic:'✹', name:'Command Uplink',d:m=>`ult ${8*m}% stronger, ${6*m}% faster`,
     f:m=>{ mods.abilPow *= 1+.08*m; mods.abilCd *= Math.max(.25,1-.06*m); } },
   { id:'lvl',  ic:'▲', name:'Retrofit',      d:m=>`every tower gains +${m} level, forever`,
     f:m=>{ mods.lvl += m; }, rareOnly:1 },
@@ -2662,21 +2659,18 @@ function selectPlace(k){
   if(!G.unlocked[k]){ SFX.nope(); toast(`UNLOCKS AT WAVE ${TOWERS[k].unlock}`); return; }
   G.place = G.place===k ? null : k;
   G.sel = null; G.armed = null; pend = null;
-  if(IS_TOUCH && G.place) toast('TAP THE MAP · ✓ TO BUILD');
   updatePalette(); updatePanel();
 }
 function buildAbilBar(){
   const bar = $('abilBar');
   bar.innerHTML='';
-  for(const k in G.abil){
-    const a = G.abil[k];
-    const b = document.createElement('div');
-    b.className='abtn'; b.dataset.k=k;
-    b.innerHTML = `<span class="ic">${a.ic}</span>`+
-      `<span class="nm">${IS_TOUCH ? a.nm : a.key+' '+a.nm}</span><i class="cd"></i>`;
-    b.onclick = ()=> useAbility(k);
-    bar.appendChild(b);
-  }
+  if(!G.ult) return;               // nothing until the run's ult is chosen
+  const a = G.abil[G.ult];
+  const b = document.createElement('div');
+  b.className='abtn'; b.dataset.k=G.ult; b.title=`${a.nm} (Q)`;
+  b.innerHTML = `<span class="ic">${a.ic}</span><i class="cd"></i>`;
+  b.onclick = ()=> useAbility(G.ult);
+  bar.appendChild(b);
 }
 function updateAbil(){
   for(const b of $('abilBar').children){
@@ -2717,15 +2711,47 @@ function updatePanel(){
 /* -------------------------------------------------------------- cards UI - */
 let cardOffers=[], rerollCost=50;
 function showCards(){
+  /* the first cleared wave pays out in power: pick the run's single ult */
+  if(!G.ult){ renderUltCards(); $('cards').classList.remove('hidden'); return; }
   const n = 3 + meta.mCard;
   cardOffers = rollBoons(n);
   rerollCost = Math.round(40 + G.wave*8);
   renderCards();
   $('cards').classList.remove('hidden');
 }
+const ULT_INFO = {
+  strike:{ c:'#ffbe3d', d:'aimed orbital blast' },
+  freeze:{ c:'#7fd4ff', d:'freeze the whole field' },
+  over:  { c:'#6affd8', d:'all towers fire 2.5× faster' },
+  repair:{ c:'#ff8fa8', d:'restore the core — costs ◆' },
+};
+function renderUltCards(){
+  const list = $('cardList');
+  list.innerHTML='';
+  $('cardTitle').textContent = 'CHOOSE YOUR ULT';
+  $('cardSub').textContent = 'YOURS FOR THE RUN';
+  $('rerollBtn').classList.add('hidden');
+  $('skipBtn').classList.add('hidden');
+  for(const k in G.abil){
+    const a = G.abil[k], u = ULT_INFO[k];
+    const el = document.createElement('div');
+    el.className='card';
+    el.style.borderColor = u.c+'88';
+    el.style.boxShadow = `0 0 30px ${u.c}26`;
+    el.innerHTML =
+      `<div class="ci" style="color:${u.c}">${a.ic}</div>`+
+      `<div class="cn">${a.nm}</div>`+
+      `<div class="cd2">${u.d}</div>`;
+    el.onclick = ()=>{ G.ult=k; buildAbilBar(); SFX.up(); closeCards(); };
+    list.appendChild(el);
+  }
+}
 function renderCards(){
   const list = $('cardList');
   list.innerHTML='';
+  $('cardSub').textContent = 'CHOOSE A BOON';
+  $('rerollBtn').classList.remove('hidden');
+  $('skipBtn').classList.remove('hidden');
   $('cardTitle').textContent = `WAVE ${G.wave-1} CLEARED`;
   $('rerollBtn').textContent = `↻ REROLL — ◆${fmt(rerollCost)}`;
   $('skipBtn').textContent = `SKIP FOR ◆${fmt(Math.round(waveCash(G.wave)*.9))}`;
@@ -2805,10 +2831,7 @@ addEventListener('keydown', e=>{
     case 'KeyU': if(G.sel) upgradeTower(G.sel); break;
     case 'KeyX': if(G.sel) sellTower(G.sel); break;
     case 'KeyT': if(G.sel){ G.sel.mode=(G.sel.mode+1)%3; updatePanel(); } break;
-    case 'KeyQ': useAbility('strike'); break;
-    case 'KeyE': useAbility('freeze'); break;
-    case 'KeyR': useAbility('over'); break;
-    case 'KeyF': useAbility('repair'); break;
+    case 'KeyQ': if(G.ult) useAbility(G.ult); break;
     case 'Space': sendOrRush(); e.preventDefault(); break;
     case 'KeyP': togglePause(); break;
     case 'Tab': cycleSpeed(); e.preventDefault(); break;
