@@ -212,6 +212,28 @@
   .legend{margin-top:14px;font-size:11.5px;line-height:1.8;color:#7fa8cc;letter-spacing:1px;
     max-width:min(700px,92vw);text-align:center}
 
+  /* ------------------------------------------------------------ motion --- */
+  @keyframes goPulse{0%,100%{box-shadow:0 0 22px rgba(60,240,160,.4)}
+                     50%{box-shadow:0 0 46px rgba(60,240,160,.85)}}
+  #goBtn{animation:goPulse 1.7s ease-in-out infinite}
+  @keyframes rdyPulse{0%,100%{box-shadow:0 0 12px rgba(80,255,210,.25)}
+                      50%{box-shadow:0 0 30px rgba(80,255,210,.65)}}
+  .abtn.rdy{animation:rdyPulse 1.9s ease-in-out infinite}
+  .abtn.arm{animation:none}
+  @keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.95)}}
+  .card{animation:cardIn .38s cubic-bezier(.2,.85,.3,1) backwards}
+  .card:nth-child(2){animation-delay:.07s}
+  .card:nth-child(3){animation-delay:.14s}
+  .card:nth-child(4){animation-delay:.21s}
+  .card:nth-child(5){animation-delay:.28s}
+  .card:nth-child(6){animation-delay:.35s}
+  @keyframes titleGlow{0%,100%{filter:drop-shadow(0 0 20px rgba(80,190,255,.4))}
+                       50%{filter:drop-shadow(0 0 46px rgba(130,215,255,.85))}}
+  h1{animation:titleGlow 3.2s ease-in-out infinite}
+  @media (prefers-reduced-motion:reduce){
+    #goBtn,.abtn.rdy,.card,h1{animation:none}
+  }
+
   @media (max-width:900px){
     #mini{display:none}
     #towerPanel{width:206px;top:84px}
@@ -989,6 +1011,7 @@ let mods = null;
 const cam = { x:0, y:0, z:1, tx:0, ty:0, tz:1 };
 let enemies=[], shots=[], fx=[], texts=[], beams=[], towers=[], fires=[];
 let state='menu', speed=1, paused=false, shake=0, shakeT=0, flashA=0;
+let flashCol='255,60,110';           // full-screen flash tint, set per event
 
 function newMods(){
   return { dmg:1, rate:1, rng:1, splash:1, slow:1, bounty:1, interest:.02,
@@ -1027,7 +1050,7 @@ function newGame(){
   };
   cam.x = cam.tx = core.x; cam.y = cam.ty = core.y;
   cam.z = cam.tz = IS_TOUCH ? .5 : .68;
-  refreshUnlocks(); buildPalette(); buildMini(); recalcAll();
+  refreshUnlocks(); buildPalette(); buildMini(); recalcAll(); initPulses();
 }
 function refreshUnlocks(){
   for(const k of TKEYS) G.unlocked[k] = G.wave >= TOWERS[k].unlock;
@@ -1123,6 +1146,7 @@ function killEnemy(e, color){
   G.scrap += gain;
   burst(e.x, e.y, color||e.color, e.boss?46:(e.r>14?12:6), e.boss?300:170, .45, e.boss?5:3);
   if(e.boss){ addShake(14); ring(e.x,e.y,140,'#ff2f6e',.6,6); SFX.boom(); }
+  else if(e.elite) ring(e.x, e.y, 64, e.color, .4, 4);
   if(e.split && e.gen<2){
     for(let i=0;i<2;i++){
       const c = spawnEnemy('grunt', e.x+rand(-14,14), e.y+rand(-14,14), {
@@ -1134,7 +1158,7 @@ function killEnemy(e, color){
 function hurtCore(amount){
   G.coreHp -= amount;
   G.leaked++;
-  addShake(9); flashA = .3; SFX.hurt();
+  addShake(9); flashA = .3; flashCol='255,60,110'; SFX.hurt();
   ring(core.x, core.y, 90, '#ff3e6d', .5, 6);
   if(G.coreHp<=0){ G.coreHp=0; gameOver(); }
 }
@@ -1695,14 +1719,14 @@ function useAbility(k, wx, wy){
     splashHit(wx, wy, r, dmg, '#ffbe3d', null);
     ring(wx,wy,r,'#ffbe3d',.6,7); ring(wx,wy,r*.5,'#fff',.4,4);
     burst(wx,wy,'#ff9a3d',28,320,.6,4);
-    addShake(12); flashA=.2; SFX.strike();
+    addShake(12); flashA=.2; flashCol='255,190,60'; SFX.strike();
     ftext(wx,wy-20,fmt(dmg),'#ffbe3d',20);
     a.cd = a.max*mods.abilCd; G.armed=null;
   } else if(k==='freeze'){
     G.freezeT = 3.4*mods.abilPow;
     for(const e of enemies){ e.slow=Math.max(e.slow,.85); e.slowT=Math.max(e.slowT,G.freezeT); }
     ring(core.x,core.y,900,'#7fd4ff',.8,8);
-    flashA=.16; SFX.zap();
+    flashA=.16; flashCol='127,212,255'; SFX.zap();
     a.cd = a.max*mods.abilCd;
   } else if(k==='over'){
     G.overT = 8*mods.abilPow;
@@ -1845,6 +1869,8 @@ function waveComplete(){
     if(heal>0){ G.coreHp += heal; ftext(core.x, core.y-40, '+'+fmt(heal), '#6affd8', 16); }
   }
   ftext(core.x, core.y-90, `+◆${fmt(cash+inc+int)}`, '#ffd76a', 20);
+  flashA=.13; flashCol='90,220,255';
+  ring(core.x, core.y, 260, '#7fd4ff', .7, 7);
   SFX.clear();
   G.pending += G.inPlay.length;
   G.inPlay = [];
@@ -1896,6 +1922,7 @@ function update(dt){
   cam.x = lerp(cam.x, cam.tx, Math.min(1, dt*18));
   cam.y = lerp(cam.y, cam.ty, Math.min(1, dt*18));
   cam.z = lerp(cam.z, cam.tz, Math.min(1, dt*12));
+  updatePulses(dt);
 
   /* ---- phases ---- */
   if(G.phase==='build'){
@@ -2051,6 +2078,73 @@ function enemyUpdate(dt){
   }
 }
 
+/* ============================================================ ATMOSPHERE = */
+/* pre-rendered star layers, tiled with parallax — the void behind the map */
+function makeStars(n, maxR){
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  for(let i=0;i<4;i++){                        // faint nebula blobs
+    const x=Math.random()*512, y=Math.random()*512, r=rand(90,190);
+    const hue = pick(['60,40,140','20,80,160','120,40,150']);
+    const gr = g.createRadialGradient(x,y,0,x,y,r);
+    gr.addColorStop(0,`rgba(${hue},.10)`); gr.addColorStop(1,`rgba(${hue},0)`);
+    g.fillStyle=gr; g.fillRect(x-r,y-r,r*2,r*2);
+  }
+  for(let i=0;i<n;i++){
+    g.fillStyle = `rgba(${180+randi(0,75)},${200+randi(0,55)},255,${rand(.25,.9)})`;
+    g.beginPath();
+    g.arc(Math.random()*512, Math.random()*512, Math.random()*maxR+.4, 0, TAU);
+    g.fill();
+  }
+  return c;
+}
+const starsFar = makeStars(110, 1.1), starsNear = makeStars(55, 1.8);
+function drawStars(cnv, par, drift){
+  let ox = (-cam.x*cam.z*par + G.t*drift) % 512;    if(ox>0) ox-=512;
+  let oy = (-cam.y*cam.z*par + G.t*drift*.6) % 512; if(oy>0) oy-=512;
+  for(let x=ox; x<W; x+=512) for(let y=oy; y<H; y+=512) ctx.drawImage(cnv,x,y);
+}
+
+/* energy pulses that ride the flow field down the lanes into the core */
+let roadTiles=[], pulses=[];
+function initPulses(){
+  roadTiles.length=0;
+  for(let i=0;i<GW*GH;i++) if(map[i]===ROAD && isFinite(flowD[i])) roadTiles.push(i);
+  pulses.length=0;
+  if(!roadTiles.length) return;
+  const n = IS_TOUCH ? 26 : 44;
+  for(let i=0;i<n;i++) pulses.push(newPulse());
+}
+function newPulse(){
+  const i = pick(roadTiles);
+  return { x:(i%GW+rand(.3,.7))*T, y:((i/GW|0)+rand(.3,.7))*T,
+           vx:0, vy:0, life:rand(2,5) };
+}
+function updatePulses(dt){
+  if(!pulses.length) return;
+  for(let k=0;k<pulses.length;k++){
+    const p = pulses[k];
+    const ti = idx(clamp(Math.floor(p.x/T),0,GW-1), clamp(Math.floor(p.y/T),0,GH-1));
+    const fx=flowX[ti], fy=flowY[ti];
+    p.x += fx*150*dt; p.y += fy*150*dt; p.life -= dt;
+    p.vx=fx; p.vy=fy;
+    if(p.life<=0 || flowD[ti]<1.2 || (fx===0 && fy===0)) pulses[k]=newPulse();
+  }
+}
+
+/* screen-space vignette, rebuilt on resize */
+let vigCv=null;
+function makeVignette(){
+  vigCv = document.createElement('canvas'); vigCv.width=W||1; vigCv.height=H||1;
+  const g = vigCv.getContext('2d');
+  const r = Math.hypot(W,H)*.62;
+  const gr = g.createRadialGradient(W/2,H/2,r*.45, W/2,H/2,r);
+  gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(2,4,12,.55)');
+  g.fillStyle=gr; g.fillRect(0,0,W,H);
+}
+makeVignette();
+addEventListener('resize', makeVignette);
+
 /* ================================================================ RENDER == */
 const w2sx = wx => (wx-cam.x)*cam.z + W/2;
 const w2sy = wy => (wy-cam.y)*cam.z + H/2;
@@ -2080,6 +2174,10 @@ function draw(){
   }
   if(!G){ return; }
 
+  /* deep space behind everything, drifting with a touch of parallax */
+  drawStars(starsFar, .12, 2.5);
+  drawStars(starsNear, .22, 4);
+
   const z = cam.z;
   const x0 = clamp(Math.floor(s2wx(0)/T)-1, 0, GW-1);
   const x1 = clamp(Math.ceil (s2wx(W)/T)+1, 0, GW-1);
@@ -2095,12 +2193,17 @@ function draw(){
       /* ground (buildable) is the dark grid, rock (blocked) is the raised grey,
          road (walked) is the bright blue — the three states must never be
          confusable at a glance */
+      if(t===PIT){
+        /* pits are holes punched straight through to the starfield */
+        ctx.fillStyle = 'rgba(3,5,12,.55)';
+        ctx.fillRect(w2sx(x*T)|0, w2sy(y*T)|0, ts, ts);
+        continue;
+      }
       if(t===ROCK)          col = d<128 ? '#1b2236' : '#1f2740';
       else if(t===GROUND)   col = d<100 ? '#0a1122' : (d<200?'#0b1325':'#0c1428');
       else if(t===ROAD)     col = d<128 ? '#2f4f8e' : '#34569a';
       else if(t===CORE)     col = '#4577bd';
       else if(t===CRYSTAL)  col = '#2a1240';
-      else if(t===PIT)      col = '#04060c';
       else                  col = '#4a186a';
       ctx.fillStyle = col;
       ctx.fillRect(w2sx(x*T)|0, w2sy(y*T)|0, ts, ts);
@@ -2139,6 +2242,23 @@ function draw(){
     }
   }
 
+  /* ---- lane energy: pulses streaming down the roads into the core ---- */
+  if(pulses.length){
+    ctx.lineCap='round';
+    ctx.strokeStyle='#9fd8ff';
+    ctx.lineWidth=2.2*z;
+    for(const p of pulses){
+      const sx=w2sx(p.x), sy=w2sy(p.y);
+      if(sx<-20||sy<-20||sx>W+20||sy>H+20) continue;
+      ctx.globalAlpha = Math.min(.5, p.life*.5);
+      ctx.beginPath();
+      ctx.moveTo(sx-p.vx*8*z, sy-p.vy*8*z);
+      ctx.lineTo(sx+p.vx*8*z, sy+p.vy*8*z);
+      ctx.stroke();
+    }
+    ctx.globalAlpha=1; ctx.lineCap='butt';
+  }
+
   /* ---- portals ---- */
   for(const p of portals){
     const sx=w2sx(p.x), sy=w2sy(p.y);
@@ -2174,6 +2294,21 @@ function draw(){
     ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=2*z;
     ctx.beginPath(); ctx.arc(0,0,17*z*pu,0,TAU); ctx.stroke();
     ctx.restore();
+    /* heartbeat rings + orbiting sentries */
+    ctx.strokeStyle=col; ctx.lineWidth=2*z;
+    for(let k=0;k<2;k++){
+      const ph=(G.t*.5+k*.5)%1;
+      ctx.globalAlpha=(1-ph)*.35;
+      ctx.beginPath(); ctx.arc(sx,sy,(30+ph*72)*z,0,TAU); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+    ctx.fillStyle='#9fe8ff';
+    for(let k=0;k<3;k++){
+      const a=G.t*1.4+k*TAU/3, orr=46*z;
+      ctx.beginPath();
+      ctx.arc(sx+Math.cos(a)*orr, sy+Math.sin(a)*orr*.92, 2.2*z+.6, 0, TAU);
+      ctx.fill();
+    }
   }
 
   /* ---- tower range preview (selected / placing) ---- */
@@ -2359,10 +2494,11 @@ function draw(){
   ctx.globalAlpha=1;
 
   if(flashA>0){
-    ctx.fillStyle=`rgba(255,60,110,${flashA*.5})`;
+    ctx.fillStyle=`rgba(${flashCol},${flashA*.5})`;
     ctx.fillRect(-40,-40,W+80,H+80);
   }
   ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(vigCv) ctx.drawImage(vigCv,0,0);
   drawMini();
   updateConfirm();
 }
