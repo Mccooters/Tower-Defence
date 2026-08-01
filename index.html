@@ -1010,7 +1010,7 @@ let G = null;
 let mods = null;
 const cam = { x:0, y:0, z:1, tx:0, ty:0, tz:1 };
 let enemies=[], shots=[], fx=[], texts=[], beams=[], towers=[], fires=[];
-let state='menu', speed=1, paused=false, shake=0, shakeT=0, flashA=0;
+let state='menu', speed=1, paused=false, shake=0, flashA=0;
 let flashCol='255,60,110';           // full-screen flash tint, set per event
 
 function newMods(){
@@ -1069,7 +1069,10 @@ function ftext(x,y,txt,color,size=14){
   if(texts.length>44) texts.shift();      // newest numbers always win the slot
   texts.push({x,y,txt,color,size,life:.75,vy:-52});
 }
-function addShake(a){ shake=Math.min(24, shake+a); shakeT=.3; }
+/* max-blend, not sum: one big hit reads as a jolt, a hundred simultaneous
+   explosions barely add — late-game mortar spam must never become an
+   earthquake */
+function addShake(a){ shake = Math.min(11, Math.max(shake, a + Math.min(shake, a)*.25)); }
 function banner(txt,color){
   const b=$('banner'); b.textContent=txt; b.style.color=color;
   b.style.textShadow=`0 0 40px ${color}`;
@@ -1145,7 +1148,7 @@ function killEnemy(e, color){
   const gain = Math.max(1, Math.round(e.bounty * mods.bounty));
   G.scrap += gain;
   burst(e.x, e.y, color||e.color, e.boss?46:(e.r>14?12:6), e.boss?300:170, .45, e.boss?5:3);
-  if(e.boss){ addShake(14); ring(e.x,e.y,140,'#ff2f6e',.6,6); SFX.boom(); }
+  if(e.boss){ addShake(8); ring(e.x,e.y,140,'#ff2f6e',.6,6); SFX.boom(); }
   else if(e.elite) ring(e.x, e.y, 64, e.color, .4, 4);
   if(e.split && e.gen<2){
     for(let i=0;i<2;i++){
@@ -1158,7 +1161,7 @@ function killEnemy(e, color){
 function hurtCore(amount){
   G.coreHp -= amount;
   G.leaked++;
-  addShake(9); flashA = .3; flashCol='255,60,110'; SFX.hurt();
+  addShake(6); flashA = .3; flashCol='255,60,110'; SFX.hurt();
   ring(core.x, core.y, 90, '#ff3e6d', .5, 6);
   if(G.coreHp<=0){ G.coreHp=0; gameOver(); }
 }
@@ -1555,7 +1558,7 @@ function railShot(tw, s, t, color){
     damage(e, s.dmg, color, Math.random()<s.crit+mods.crit, false);
   }
   if(beams.length<400) beams.push({pts:[{x:tw.x,y:tw.y},{x:ex,y:ey}], color, life:.22, max:.22, w:5});
-  addShake(1.2); SFX.boom();
+  addShake(.5); SFX.boom();
 }
 
 /* ============================================================ PROJECTILES = */
@@ -1638,7 +1641,7 @@ function shotUpdate(dt){
         if(p.donut) burstRing(p.ex, p.ey, p.splash*.55, '#fff', 10);
         else { burst(p.ex, p.ey, p.color, 12, 210, .45, 3.4);
                ring(p.ex, p.ey, p.splash*.45, '#fff', .2, 2); }
-        if(onScreen(p.ex, p.ey, 60)) addShake(1.6);
+        if(onScreen(p.ex, p.ey, 60)) addShake(.7);
         SFX.boom();
         shots.splice(i,1); continue;
       }
@@ -1719,7 +1722,7 @@ function useAbility(k, wx, wy){
     splashHit(wx, wy, r, dmg, '#ffbe3d', null);
     ring(wx,wy,r,'#ffbe3d',.6,7); ring(wx,wy,r*.5,'#fff',.4,4);
     burst(wx,wy,'#ff9a3d',28,320,.6,4);
-    addShake(12); flashA=.2; flashCol='255,190,60'; SFX.strike();
+    addShake(7); flashA=.2; flashCol='255,190,60'; SFX.strike();
     ftext(wx,wy-20,fmt(dmg),'#ffbe3d',20);
     a.cd = a.max*mods.abilCd; G.armed=null;
   } else if(k==='freeze'){
@@ -1905,7 +1908,7 @@ function gameOver(){
 function update(dt){
   G.t += dt;
   sfxBudget = 5;
-  if(shakeT>0){ shakeT-=dt; if(shakeT<=0) shake=0; } else shake*=Math.pow(.02,dt);
+  if(shake>0){ shake *= Math.pow(.004, dt); if(shake<.15) shake=0; }
   if(flashA>0) flashA=Math.max(0,flashA-dt*1.6);
   if(toastT>0){ toastT-=dt; if(toastT<=0) $('toast').style.opacity=0; }
   if(G.overT>0) G.overT-=dt;
@@ -1937,7 +1940,7 @@ function update(dt){
       const p = q.p;
       const e = spawnEnemy(q.kind, p.x+rand(-16,16), p.y+rand(-16,16),
                            { elite:q.elite, hpMul:q.hpMul||1, w:q.w });
-      if(e && e.boss){ banner('HERALD INBOUND','#ff2f6e'); addShake(8); }
+      if(e && e.boss){ banner('HERALD INBOUND','#ff2f6e'); addShake(5); }
       G.spawned++;
     }
     if(!G.queue.length && !enemies.length) waveComplete();
