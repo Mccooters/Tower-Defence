@@ -26,6 +26,8 @@
   /* instruction text swaps with the input device */
   body.touch .pconly{display:none}
   body:not(.touch) .tonly{display:none}
+  /* keyboard hints mean nothing to a finger */
+  body.touch .tbtn .key{display:none}
 
   /* ---------------------------------------------------------------- HUD -- */
   #hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
@@ -111,7 +113,8 @@
   @keyframes bf{0%{opacity:0;transform:scale(.9)}12%{opacity:1;transform:scale(1)}
                 70%{opacity:1}100%{opacity:0}}
   #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));
-    font-size:13px;letter-spacing:2px;color:#ff9ab4;opacity:0;transition:opacity .25s;text-shadow:0 0 14px #000}
+    font-size:13px;letter-spacing:2px;color:#ff9ab4;opacity:0;transition:opacity .25s;
+    white-space:nowrap;text-shadow:0 0 14px #000}
 
   #ctrlBtns{position:absolute;top:calc(6px + env(safe-area-inset-top));
     right:calc(10px + env(safe-area-inset-right));display:flex;gap:6px;pointer-events:auto;z-index:12}
@@ -231,6 +234,8 @@
     .tbtn .nm{font-size:10px}
     .abtn{width:62px;height:62px}
     .abtn .ic{font-size:22px}
+    .abtn .nm{font-size:9px}
+    #toast{bottom:calc(180px + env(safe-area-inset-bottom))}
     .mini-btn{padding:11px 4px;font-size:12.5px}
     #goBtn{padding:14px 24px;font-size:15px}
     #ffBtn{padding:14px 18px;font-size:15px}
@@ -2370,23 +2375,28 @@ function updateConfirm(){
   if(!IS_TOUCH || !pend || !G || state!=='play'){ el.classList.add('hidden'); return; }
   if(pend.kind==='place' && !G.place){ pend=null; el.classList.add('hidden'); return; }
   if(pend.kind==='strike' && G.armed!=='strike'){ pend=null; el.classList.add('hidden'); return; }
-  let sx, sy;
+  let cx, cy, half;
   if(pend.kind==='place'){
-    sx = w2sx((pend.tx+.5)*T);
-    sy = w2sy((pend.ty+.5)*T) + T*cam.z*.5 + 14;
+    cx = w2sx((pend.tx+.5)*T); cy = w2sy((pend.ty+.5)*T); half = T*cam.z*.5;
     $('okBtn').disabled = !(inb(pend.tx,pend.ty) && buildable(idx(pend.tx,pend.ty))
                             && G.scrap>=buyCost(G.place));
   } else {
-    sx = w2sx(pend.wx);
-    sy = w2sy(pend.wy) + 26;
+    cx = w2sx(pend.wx); cy = w2sy(pend.wy); half = 12;
     $('okBtn').disabled = false;
   }
-  /* two 54px buttons + gap ≈ 120×54 — keep the pair on screen, above the bars.
-     phone-portrait stacks three rows of bottom chrome (top edge H-224);
-     everything else two (H-164) — park the pair just above that edge */
-  const chromeTop = H - (W<=700 ? 224 : 164);
-  const x = clamp(sx-60, 8, W-128);
-  const y = clamp(sy, 64, Math.max(100, chromeTop-60));
+  /* two 54px buttons + gap ≈ 120×54. The pair prefers to sit below the ghost,
+     kept above the bottom chrome (three stacked rows on phone-portrait, top
+     edge H-224; two rows everywhere else, H-164). When the screen is too
+     short for that, it flanks the ghost sideways rather than covering it. */
+  const maxY = Math.max(100, H - (W<=700 ? 224 : 164) - 60);
+  let x = cx-60, y = cy+half+14;
+  if(y > maxY){
+    y = cy-27;
+    x = cx+half+18;
+    if(x > W-128) x = cx-half-18-120;
+  }
+  x = clamp(x, 8, W-128);
+  y = clamp(y, 64, maxY);
   el.style.transform = `translate(${x|0}px, ${y|0}px)`;
   el.classList.remove('hidden');
 }
@@ -2662,7 +2672,8 @@ function buildAbilBar(){
     const a = G.abil[k];
     const b = document.createElement('div');
     b.className='abtn'; b.dataset.k=k;
-    b.innerHTML = `<span class="ic">${a.ic}</span><span class="nm">${a.key} ${a.nm}</span><i class="cd"></i>`;
+    b.innerHTML = `<span class="ic">${a.ic}</span>`+
+      `<span class="nm">${IS_TOUCH ? a.nm : a.key+' '+a.nm}</span><i class="cd"></i>`;
     b.onclick = ()=> useAbility(k);
     bar.appendChild(b);
   }
