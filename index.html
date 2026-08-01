@@ -1,0 +1,2827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#05060d">
+<title>NEON BASTION — Endless Siege</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#05060d;color:#e8f4ff;
+    font-family:"Rajdhani",Menlo,Consolas,monospace;-webkit-font-smoothing:antialiased;
+    user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none;
+    -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #game{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;z-index:30;overflow-y:auto;overscroll-behavior:contain;
+    padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));
+    background:radial-gradient(ellipse at center,rgba(8,10,26,.88),rgba(2,3,8,.97))}
+  .hidden{display:none!important}
+
+  /* ---------------------------------------------------------------- HUD -- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
+  body.playing #hud{display:block}
+  #topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-start;
+    gap:12px;justify-content:space-between;
+    padding:calc(9px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
+            9px calc(14px + env(safe-area-inset-left))}
+  .lgrp{flex:1 1 0;min-width:0;max-width:420px}
+  .bar{position:relative;height:17px;border:1px solid rgba(120,200,255,.35);
+    background:rgba(4,8,20,.7);border-radius:3px;overflow:hidden;
+    box-shadow:0 0 18px rgba(0,180,255,.12) inset}
+  .bar>i{position:absolute;inset:0;transform-origin:left;transform:scaleX(1);
+    transition:transform .14s linear}
+  #coreFill{background:linear-gradient(90deg,#00e0ff,#7b5bff);box-shadow:0 0 16px #00d0ff}
+  .bar>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:11px;letter-spacing:1.6px;font-weight:700;text-shadow:0 1px 3px #000}
+  #res{margin-top:6px;font-size:15px;letter-spacing:1.4px;white-space:nowrap}
+  #res b{font-weight:800}
+  #res .sc{color:#ffd76a}
+  #res .in{color:#6affd8;font-size:12.5px;opacity:.85}
+  #centerInfo{flex:0 0 auto;text-align:center;white-space:nowrap}
+  #waveTxt{font-size:clamp(19px,3.2vw,30px);font-weight:800;letter-spacing:3px;
+    text-shadow:0 0 22px rgba(120,220,255,.75)}
+  #phase{font-size:10.5px;letter-spacing:3.5px;color:#7fd4ff;opacity:.85}
+  #stats{flex:1 1 0;min-width:0;text-align:right;font-size:12.5px;line-height:1.6;
+    letter-spacing:1px;white-space:nowrap;color:#a9c8e6;padding-right:126px}
+  #stats b{color:#fff;font-weight:800}
+  #mini{position:absolute;right:calc(12px + env(safe-area-inset-right));top:96px;
+    border:1px solid rgba(120,200,255,.3);background:rgba(4,8,20,.72);border-radius:4px;
+    pointer-events:auto;box-shadow:0 0 24px rgba(0,140,255,.18)}
+
+  /* ------------------------------------------------------------ build bar */
+  #buildBar{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:5px;flex-wrap:wrap;
+    justify-content:center;max-width:min(1260px,86vw);pointer-events:auto}
+  .tbtn{position:relative;width:66px;padding:5px 3px 4px;border-radius:6px;cursor:pointer;
+    background:rgba(10,16,34,.86);border:1px solid rgba(120,200,255,.24);text-align:center;
+    font-family:inherit;color:#cfe9ff;transition:transform .08s,border-color .15s,background .15s}
+  .tbtn:hover{transform:translateY(-2px);border-color:rgba(120,200,255,.6)}
+  .tbtn.sel{border-color:#7ef0ff;background:rgba(20,50,80,.92);box-shadow:0 0 22px rgba(90,220,255,.4)}
+  .tbtn.poor{opacity:.45}
+  .tbtn.lock{opacity:.32;cursor:not-allowed}
+  .tbtn .ic{font-size:19px;line-height:1.05;display:block}
+  .tbtn .nm{font-size:9.5px;letter-spacing:1.2px;font-weight:700;opacity:.9;display:block}
+  .tbtn .cst{font-size:11px;font-weight:800;color:#ffd76a;display:block}
+  .tbtn .key{position:absolute;top:2px;left:4px;font-size:9px;opacity:.5}
+  .tbtn .lk{font-size:9.5px;color:#8fa8c4;display:block}
+
+  /* ------------------------------------------------------------ abilities */
+  #abilBar{position:absolute;left:calc(14px + env(safe-area-inset-left));
+    bottom:calc(96px + env(safe-area-inset-bottom));display:flex;gap:7px;pointer-events:auto}
+  .abtn{position:relative;width:56px;height:56px;border-radius:8px;overflow:hidden;cursor:pointer;
+    background:rgba(10,16,34,.86);border:1px solid rgba(120,200,255,.26);color:#cfe9ff;
+    font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .abtn .ic{font-size:19px}
+  .abtn .nm{font-size:8.5px;letter-spacing:1px;opacity:.8}
+  .abtn .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(4,8,20,.82);
+    transform-origin:bottom;pointer-events:none}
+  .abtn.rdy{border-color:#6affd8;box-shadow:0 0 20px rgba(80,255,210,.35)}
+  .abtn.arm{border-color:#ffbe3d;box-shadow:0 0 24px rgba(255,190,60,.5)}
+
+  /* --------------------------------------------------------- tower panel  */
+  #towerPanel{position:absolute;left:calc(14px + env(safe-area-inset-left));top:96px;width:246px;
+    background:rgba(8,13,28,.93);border:1px solid rgba(120,200,255,.32);border-radius:7px;
+    padding:11px 12px 12px;pointer-events:auto;box-shadow:0 0 34px rgba(0,140,255,.2)}
+  #tpName{font-size:16px;font-weight:800;letter-spacing:2px}
+  #tpLv{font-size:11.5px;letter-spacing:2px;color:#8fd8ff;margin-bottom:7px}
+  #tpStats{font-size:12px;line-height:1.7;color:#a9c8e6;letter-spacing:.6px}
+  #tpStats b{color:#fff}
+  #tpStats .up{color:#6affd8}
+  .row{display:flex;gap:6px;margin-top:9px}
+  .mini-btn{flex:1;padding:8px 4px;border:none;border-radius:5px;cursor:pointer;font-family:inherit;
+    font-size:12px;font-weight:800;letter-spacing:1.4px;color:#04121c;
+    background:linear-gradient(180deg,#7ef0ff,#20a8ff)}
+  .mini-btn:disabled{opacity:.35;cursor:not-allowed}
+  .mini-btn.gh{background:transparent;color:#8fd8ff;border:1px solid #2f6f9e}
+  .mini-btn.dn{background:transparent;color:#ff8fa8;border:1px solid #7e3050}
+
+  #banner{position:absolute;left:0;right:0;top:31%;text-align:center;font-size:clamp(22px,4.4vw,40px);
+    font-weight:800;letter-spacing:6px;opacity:0;pointer-events:none}
+  #banner.flash{animation:bf 1.5s ease-out}
+  @keyframes bf{0%{opacity:0;transform:scale(.9)}12%{opacity:1;transform:scale(1)}
+                70%{opacity:1}100%{opacity:0}}
+  #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));
+    font-size:13px;letter-spacing:2px;color:#ff9ab4;opacity:0;transition:opacity .25s;text-shadow:0 0 14px #000}
+
+  #ctrlBtns{position:absolute;top:calc(6px + env(safe-area-inset-top));
+    right:calc(10px + env(safe-area-inset-right));display:flex;gap:6px;pointer-events:auto;z-index:12}
+  .cbtn{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:rgba(10,16,34,.8);border:1px solid rgba(120,200,255,.3);color:#8fd8ff;font-size:14px;
+    font-weight:800;cursor:pointer;font-family:inherit}
+  /* bottom-right cluster: SEND WAVE sits left of fast-forward, so hiding it
+     between waves never shifts the fast-forward button under the cursor */
+  #btmRight{position:absolute;right:calc(14px + env(safe-area-inset-right));
+    bottom:calc(14px + env(safe-area-inset-bottom));display:flex;align-items:stretch;gap:8px;
+    pointer-events:auto;z-index:11}
+  #goBtn{cursor:pointer;padding:11px 22px;border:none;border-radius:5px;font-family:inherit;
+    font-size:14px;font-weight:800;letter-spacing:3px;color:#04121c;
+    background:linear-gradient(180deg,#8effc4,#1fd08a);box-shadow:0 0 30px rgba(60,240,160,.45)}
+  #ffBtn{display:flex;align-items:center;gap:7px;cursor:pointer;padding:11px 17px;border-radius:5px;
+    font-family:inherit;font-size:14px;font-weight:800;letter-spacing:2px;
+    background:rgba(10,16,34,.88);border:1px solid rgba(120,200,255,.32);color:#8fd8ff;
+    transition:background .12s,border-color .12s,box-shadow .18s,color .12s}
+  #ffBtn:hover{border-color:rgba(120,200,255,.7)}
+  #ffBtn .ffi{font-size:15px;line-height:1}
+  #ffBtn .ffx{min-width:22px;text-align:left}
+  #ffBtn.on{color:#04121c;border-color:transparent;
+    background:linear-gradient(180deg,#7ef0ff,#20a8ff);box-shadow:0 0 28px rgba(60,190,255,.55)}
+  #ffBtn.on.max{background:linear-gradient(180deg,#ffe27a,#ffa62b);
+    box-shadow:0 0 30px rgba(255,190,60,.6)}
+
+  /* -------------------------------------------------------- menus / cards */
+  h1{font-size:clamp(34px,7.6vw,80px);letter-spacing:9px;font-weight:800;
+    background:linear-gradient(180deg,#fff,#59d8ff 55%,#8a5bff);-webkit-background-clip:text;
+    background-clip:text;color:transparent;filter:drop-shadow(0 0 26px rgba(80,190,255,.55));
+    text-align:center;line-height:1}
+  .sub{margin-top:6px;font-size:12.5px;letter-spacing:5px;color:#79c8ff;opacity:.85;text-align:center}
+  .panel{margin-top:22px;text-align:center;max-width:min(780px,93vw)}
+  .keys{font-size:13.5px;line-height:1.95;color:#a9c8e6;letter-spacing:1.2px}
+  .keys kbd{display:inline-block;min-width:24px;padding:1px 6px;border-radius:5px;
+    background:#101a33;border:1px solid #2d4a78;border-bottom-width:3px;color:#cfe9ff;font-weight:700}
+  .btn{margin-top:22px;pointer-events:auto;cursor:pointer;padding:13px 38px;font-size:18px;
+    font-weight:800;letter-spacing:4px;color:#04121c;border:none;border-radius:6px;
+    background:linear-gradient(180deg,#7ef0ff,#20a8ff);box-shadow:0 0 34px rgba(60,190,255,.55);
+    font-family:inherit;transition:transform .1s,box-shadow .2s}
+  .btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 52px rgba(90,210,255,.8)}
+  .btn.ghost{background:transparent;color:#8fd8ff;border:1px solid #2f6f9e;box-shadow:none;
+    padding:9px 22px;font-size:13px;letter-spacing:3px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+  #cards{z-index:32;background:radial-gradient(ellipse at center,rgba(10,14,32,.82),rgba(2,3,8,.95))}
+  #cardTitle{font-size:clamp(20px,3.6vw,32px);font-weight:800;letter-spacing:7px;color:#ffe27a;
+    text-shadow:0 0 30px rgba(255,200,90,.5)}
+  #cardSub{font-size:12px;letter-spacing:3px;color:#8fd8ff;opacity:.8;margin-top:4px}
+  #cardList{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:24px;
+    max-width:min(1000px,95vw)}
+  .card{width:212px;min-height:186px;padding:15px 14px;border-radius:9px;cursor:pointer;
+    background:linear-gradient(180deg,rgba(14,22,44,.95),rgba(7,11,24,.95));
+    border:1px solid rgba(120,200,255,.3);display:flex;flex-direction:column;align-items:center;
+    text-align:center;transition:transform .1s,box-shadow .2s}
+  .card:hover{transform:translateY(-4px)}
+  .card .ci{font-size:32px;line-height:1.2}
+  .card .cr{font-size:9.5px;letter-spacing:3px;font-weight:800;margin-top:2px}
+  .card .cn{font-size:16px;font-weight:800;letter-spacing:1.6px;margin-top:5px}
+  .card .cd2{font-size:12.5px;line-height:1.55;color:#a9c8e6;margin-top:7px;letter-spacing:.5px}
+  .card .cs{font-size:10.5px;color:#7fa8cc;margin-top:auto;padding-top:8px;letter-spacing:1.5px}
+
+  /* ------------------------------------------------------------ meta shop */
+  #shopList{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:18px;
+    max-width:min(920px,95vw)}
+  .sitem{width:212px;padding:11px 12px;border-radius:7px;text-align:left;cursor:pointer;
+    background:rgba(12,18,38,.9);border:1px solid rgba(120,200,255,.22);font-family:inherit;color:#e8f4ff}
+  .sitem:hover{border-color:rgba(120,200,255,.6)}
+  .sitem .sn{font-size:13.5px;font-weight:800;letter-spacing:1.4px;display:flex;
+    justify-content:space-between;align-items:baseline;gap:8px}
+  .sitem .slv{color:#8fd8ff;font-size:11.5px;letter-spacing:1px;flex:0 0 auto}
+  .sitem .sd{font-size:11.5px;color:#a9c8e6;margin-top:3px;line-height:1.45}
+  .sitem .sc2{font-size:12px;font-weight:800;color:#ffd76a;margin-top:5px}
+  .sitem.max .sc2{color:#6affd8}
+  .sitem:disabled{opacity:.4;cursor:not-allowed}
+  #shopCur{margin-top:12px;font-size:16px;letter-spacing:2px;color:#b78bff;font-weight:800}
+  #deadStats{margin-top:16px;font-size:15px;line-height:2;letter-spacing:2px;color:#cfe9ff;text-align:center}
+  #deadStats b{color:#ffd76a}
+  #deadTitle{font-size:clamp(30px,6.4vw,64px);font-weight:800;letter-spacing:8px;color:#ff3e6d;
+    text-shadow:0 0 40px rgba(255,60,110,.6);text-align:center}
+  .legend{margin-top:14px;font-size:11.5px;line-height:1.8;color:#7fa8cc;letter-spacing:1px;
+    max-width:min(700px,92vw);text-align:center}
+
+  @media (max-width:900px){
+    #mini{display:none}
+    #towerPanel{width:206px;top:84px}
+    /* one scrollable row so the palette never eats the screen */
+    #buildBar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;
+      max-width:96vw;left:2vw;transform:none;padding-bottom:3px;scrollbar-width:none}
+    #buildBar::-webkit-scrollbar{display:none}
+    .tbtn{width:60px;flex:0 0 auto}
+    #abilBar{bottom:calc(84px + env(safe-area-inset-bottom))}
+    #btmRight{bottom:calc(84px + env(safe-area-inset-bottom))}
+    .card{width:170px;min-height:160px}
+    #stats{padding-right:118px;font-size:11.5px}
+    #res .in{display:none}
+    #centerInfo #waveTxt{font-size:19px}
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="topbar">
+    <div class="lgrp">
+      <div class="bar"><i id="coreFill"></i><span id="coreTxt">CORE</span></div>
+      <div id="res">◆ <b class="sc" id="scrap">0</b> <span class="in" id="income"></span></div>
+    </div>
+    <div id="centerInfo">
+      <div id="waveTxt">WAVE 1</div>
+      <div id="phase">DEPLOY</div>
+    </div>
+    <div id="stats">
+      <div>HOSTILES <b id="alive">0</b></div>
+      <div>KILLS <b id="kills">0</b></div>
+      <div>POWER <b id="power">x1.0</b></div>
+    </div>
+  </div>
+  <canvas id="mini" width="176" height="124"></canvas>
+  <div id="ctrlBtns">
+    <div class="cbtn" id="pauseBtn">❚❚</div>
+    <div class="cbtn" id="helpBtn">?</div>
+  </div>
+  <div id="abilBar"></div>
+  <div id="buildBar"></div>
+  <div id="btmRight">
+    <button id="goBtn">SEND WAVE ▶</button>
+    <button id="ffBtn" title="Fast forward (TAB)">
+      <span class="ffi">▶▶</span><span class="ffx">1x</span>
+    </button>
+  </div>
+  <div id="towerPanel" class="hidden">
+    <div id="tpName">—</div>
+    <div id="tpLv">LV 1</div>
+    <div id="tpStats"></div>
+    <div class="row"><button class="mini-btn" id="tpUp">UPGRADE</button></div>
+    <div class="row">
+      <button class="mini-btn gh" id="tpTgt">FIRST</button>
+      <button class="mini-btn dn" id="tpSell">SELL</button>
+    </div>
+  </div>
+  <div id="banner"></div>
+  <div id="toast"></div>
+</div>
+
+<!-- ------------------------------------------------------------- menu --- -->
+<div class="overlay" id="menu">
+  <h1>NEON BASTION</h1>
+  <div class="sub">ENDLESS SIEGE</div>
+  <div class="panel">
+    <div class="keys">
+      <b style="color:#8fd8ff">Hold the core against waves without end.</b><br>
+      <kbd>LMB</kbd> build / select &nbsp; <kbd>RMB</kbd>+drag or <kbd>WASD</kbd> pan &nbsp;
+      <kbd>wheel</kbd> zoom<br>
+      <kbd>1</kbd>–<kbd>9</kbd> pick tower &nbsp; <kbd>U</kbd> upgrade &nbsp; <kbd>X</kbd> sell &nbsp;
+      <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> abilities<br>
+      <kbd>SPACE</kbd> send wave early (bonus ◆) &nbsp; <kbd>TAB</kbd> fast forward &nbsp;
+      <kbd>P</kbd> pause &nbsp; <kbd>ESC</kbd> cancel
+    </div>
+    <div class="legend">Every wave grants a boon. Towers upgrade forever. The map is different
+      every run — roads, rock, ley crystals and portals are all generated fresh.</div>
+    <div class="btnrow">
+      <button class="btn" id="playBtn">DEPLOY</button>
+      <button class="btn" id="shopBtn"
+        style="background:linear-gradient(180deg,#c9a6ff,#8a5bff);box-shadow:0 0 34px rgba(140,90,255,.5)">
+        ⬢ ARMORY</button>
+    </div>
+    <div id="menuBest" class="sub" style="margin-top:16px;letter-spacing:3px"></div>
+  </div>
+</div>
+
+<!-- ------------------------------------------------------------ cards --- -->
+<div class="overlay hidden" id="cards">
+  <div id="cardTitle">WAVE CLEARED</div>
+  <div id="cardSub">CHOOSE A BOON</div>
+  <div id="cardList"></div>
+  <div class="btnrow" style="margin-top:20px">
+    <button class="btn ghost" id="rerollBtn">↻ REROLL — ◆50</button>
+    <button class="btn ghost" id="skipBtn">SKIP FOR ◆</button>
+  </div>
+</div>
+
+<!-- ------------------------------------------------------------ armory -- -->
+<div class="overlay hidden" id="shop">
+  <h1 style="font-size:clamp(26px,5vw,52px);letter-spacing:7px">ARMORY</h1>
+  <div class="sub">PERMANENT UPGRADES — SPEND ⬢ CORES</div>
+  <div id="shopCur">⬢ 0</div>
+  <div id="shopList"></div>
+  <button class="btn ghost" id="shopBack" style="margin-top:20px">BACK</button>
+</div>
+
+<!-- -------------------------------------------------------------- dead -- -->
+<div class="overlay hidden" id="dead">
+  <div id="deadTitle">CORE BREACH</div>
+  <div id="deadStats"></div>
+  <div class="btnrow">
+    <button class="btn" id="againBtn">REDEPLOY</button>
+    <button class="btn ghost" id="deadShop" style="margin-top:22px">⬢ ARMORY</button>
+    <button class="btn ghost" id="deadMenu" style="margin-top:22px">MENU</button>
+  </div>
+</div>
+
+<!-- -------------------------------------------------------------- help -- -->
+<div class="overlay hidden" id="help">
+  <h1 style="font-size:clamp(24px,4.4vw,44px);letter-spacing:6px">FIELD MANUAL</h1>
+  <div class="panel">
+    <div class="keys" style="text-align:left">
+      <b style="color:#8fd8ff">CONTROLS</b><br>
+      <kbd>LMB</kbd> place selected tower / select an existing one<br>
+      <kbd>RMB</kbd> drag to pan (or <kbd>WASD</kbd> / arrows) · <kbd>wheel</kbd> or pinch to zoom<br>
+      <kbd>1</kbd>–<kbd>9</kbd> select tower type · <kbd>U</kbd> upgrade · <kbd>X</kbd> sell ·
+      <kbd>T</kbd> targeting<br>
+      <kbd>Q</kbd> airstrike · <kbd>E</kbd> cryo pulse · <kbd>R</kbd> overdrive · <kbd>F</kbd> repair core<br>
+      <kbd>SPACE</kbd> send wave early · <kbd>TAB</kbd> or the <b style="color:#8fd8ff">▶▶</b>
+        button for 2×/3× speed · <kbd>P</kbd> pause<br><br>
+      <b style="color:#8fd8ff">RULES</b><br>
+      • Every hostile walks the roads from the portals to your core — nothing cuts
+        across open ground. Cover the lanes and you cover the map.<br>
+      • Buildable ground is scarce. Rock and pits decide where a tower can go,
+        so the shelves beside a lane are worth fighting for.<br>
+      • <b style="color:#6affd8">RUSH</b>: press SEND again while a wave is running to
+        pull the next one in early — up to 3 waves at once, each paying a bonus and
+        each still owing you a boon.<br>
+      • The <b style="color:#b78bff">MORTAR</b> bursts into a ring of fire; the middle
+        of the blast is the safe eye, so aim it across a lane, not down one.<br>
+      • Towers only build on open ground. <span style="color:#ff77e0">Ley crystals</span>
+        give a tower +35% damage and +15% range.<br>
+      • Every wave cleared offers a boon. Boons stack forever and multiply everything.<br>
+      • Upgrades have no cap. Wave 40 towers hit for millions.<br>
+      • Sending a wave early pays a scrap bonus scaled to the time you skipped.<br>
+      • Reaching deep waves banks ⬢ cores for permanent Armory upgrades.
+    </div>
+    <button class="btn ghost" id="helpBack">CLOSE</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   NEON BASTION — endless siege
+   single-file canvas roguelite tower defence. procedural map, infinite waves,
+   infinite tower levels, boons that stack without limit.
+   ========================================================================== */
+
+const cv  = document.getElementById('game');
+const ctx = cv.getContext('2d', { alpha:false });
+let W=0, H=0, DPR=1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W*DPR|0; cv.height = H*DPR|0;
+  cv.style.width = W+'px'; cv.style.height = H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize); resize();
+
+const $ = id => document.getElementById(id);
+const rand  = (a,b)=> a + Math.random()*(b-a);
+const randi = (a,b)=> Math.floor(rand(a,b+1));
+const pick  = arr => arr[(Math.random()*arr.length)|0];
+const clamp = (v,a,b)=> v<a?a:v>b?b:v;
+const lerp  = (a,b,t)=> a+(b-a)*t;
+const TAU = Math.PI*2;
+const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+const MAX_ENEMIES = IS_TOUCH ? 450 : 1100;
+const MAX_SHOTS   = IS_TOUCH ? 700 : 1600;
+
+/* infinite scaling means 9-digit damage — keep the readout short */
+function fmt(n){
+  n = Math.round(n);
+  if(n < 1000) return ''+n;
+  if(n < 1e6)  return (n/1e3).toFixed(n<1e4?1:0)+'k';
+  if(n < 1e9)  return (n/1e6).toFixed(n<1e7?1:0)+'M';
+  if(n < 1e12) return (n/1e9).toFixed(n<1e10?1:0)+'B';
+  if(n < 1e15) return (n/1e12).toFixed(1)+'T';
+  return (n/1e15).toFixed(1)+'Q';
+}
+
+/* ---------------------------------------------------------------- audio -- */
+let AC=null, master=null;
+function audioInit(){
+  if(AC) return;
+  try{
+    AC = new (window.AudioContext||window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = .26; master.connect(AC.destination);
+  }catch(e){ AC=null; }
+}
+function blip(freq, dur, type='square', vol=.5, slide=0){
+  if(!AC || AC.state!=='running') return;
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq, AC.currentTime);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide), AC.currentTime+dur);
+  g.gain.setValueAtTime(vol, AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime+dur);
+  o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime+dur+.02);
+}
+function noise(dur, vol=.4, cut=1400){
+  if(!AC || AC.state!=='running') return;
+  const n = AC.sampleRate*dur|0, buf = AC.createBuffer(1,n,AC.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=AC.createBufferSource(); s.buffer=buf;
+  const g=AC.createGain(); g.gain.value=vol;
+  const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=cut;
+  s.connect(f); f.connect(g); g.connect(master); s.start();
+}
+let sfxBudget = 0;   // hundreds of towers would machine-gun the mixer
+const SFX = {
+  shot(){ if(sfxBudget-->0) blip(rand(620,760),.035,'square',.055,-300); },
+  boom(){ if(sfxBudget-->0){ noise(.13,.10,900); blip(rand(90,120),.12,'sawtooth',.08,-50);} },
+  thump(){ if(sfxBudget-->0){ noise(.07,.07,420); blip(rand(150,190),.10,'sine',.10,-90);} },
+  zap(){ if(sfxBudget-->0) blip(rand(1200,1500),.05,'sawtooth',.055,-700); },
+  kill(){ if(sfxBudget-->0) noise(.05,.05,2200); },
+  build(){ [523,784].forEach((f,i)=>setTimeout(()=>blip(f,.1,'triangle',.18),i*70)); },
+  up(){ [660,880,1320].forEach((f,i)=>setTimeout(()=>blip(f,.09,'triangle',.16),i*55)); },
+  sell(){ blip(420,.14,'sine',.16,-200); },
+  wave(){ [147,196,247].forEach((f,i)=>setTimeout(()=>blip(f,.26,'sawtooth',.16),i*130)); },
+  clear(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,.15,'triangle',.2),i*70)); },
+  hurt(){ noise(.3,.3,700); blip(120,.26,'sawtooth',.2,-60); },
+  boss(){ [98,98,131,98].forEach((f,i)=>setTimeout(()=>blip(f,.34,'sawtooth',.26,-16),i*190)); },
+  nope(){ blip(150,.1,'square',.12,-60); },
+  strike(){ noise(.5,.42,600); blip(70,.5,'sawtooth',.28,-30); },
+};
+
+/* ------------------------------------------------------------ glow util -- */
+const glowCache = new Map();
+function glowSprite(color){
+  let c = glowCache.get(color);
+  if(c) return c;
+  const r = 64, s = r*2;
+  c = document.createElement('canvas'); c.width=c.height=s;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(r,r,0,r,r,r);
+  grd.addColorStop(0, color); grd.addColorStop(.35, color+'88'); grd.addColorStop(1, color+'00');
+  g.fillStyle = grd; g.fillRect(0,0,s,s);
+  glowCache.set(color,c); return c;
+}
+function drawGlow(x,y,r,color){ ctx.drawImage(glowSprite(color), x-r, y-r, r*2, r*2); }
+
+/* ------------------------------------------------------------ meta save -- */
+const SAVE_KEY = 'neonbastion.v1';
+const META_DEFS = [
+  { id:'mCore',  name:'Bastion Plating', desc:l=>`+${l*30} core integrity`,        base:40,  mul:1.5  },
+  { id:'mDmg',   name:'Munitions Lab',   desc:l=>`+${l*5}% tower damage`,          base:70,  mul:1.62 },
+  { id:'mRate',  name:'Overwatch',       desc:l=>`+${l*4}% fire rate`,             base:85,  mul:1.62 },
+  { id:'mRng',   name:'Ballistics',      desc:l=>`+${l*4}% tower range`,           base:75,  mul:1.6  },
+  { id:'mCrit',  name:'Crit Matrix',     desc:l=>`+${l*2}% crit chance`,           base:110, mul:1.7  },
+  { id:'mSplash',name:'Payload Charges', desc:l=>`+${l*7}% splash radius`,         base:90,  mul:1.6  },
+  { id:'mScrap', name:'Salvage Rig',     desc:l=>`+${l*6}% ◆ from kills`,          base:60,  mul:1.58 },
+  { id:'mWave',  name:'Logistics',       desc:l=>`+${l*8}% ◆ per wave cleared`,    base:80,  mul:1.6  },
+  { id:'mStart', name:'Supply Drop',     desc:l=>`+${l*80} starting ◆`,            base:45,  mul:1.5  },
+  { id:'mSell',  name:'Reclamation',     desc:l=>`sell refunds ${60+l*5}%`,        base:70,  mul:1.65, max:6 },
+  { id:'mLevel', name:'Field Prototypes',desc:l=>`towers built at level ${1+l}`,   base:180, mul:2.05 },
+  { id:'mLey',   name:'Ley Attunement',  desc:l=>`ley crystals give +${35+l*12}%`, base:130, mul:1.8  },
+  { id:'mRush',  name:'Forward Command', desc:l=>`+${l*20}% rush bonus ◆`,         base:100, mul:1.65 },
+  { id:'mCard',  name:'Tactician',       desc:l=>`+${l} boon choice${l===1?'':'s'}`,base:250, mul:3.0, max:3 },
+  { id:'mAbil',  name:'Uplink Array',    desc:l=>`-${l*7}% ability cooldown`,      base:80,  mul:1.6, max:8 },
+  { id:'mRegen', name:'Nanoforge',       desc:l=>`core repairs ${l*3}% per wave`,  base:120, mul:1.75 },
+];
+let meta = { cores:0, best:0, bestKills:0, runs:0 };
+META_DEFS.forEach(m=> meta[m.id]=0);
+try{ Object.assign(meta, JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')); }catch(e){}
+function saveMeta(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(meta)); }catch(e){} }
+const metaCost = m => Math.round(m.base * Math.pow(m.mul, meta[m.id]));
+
+/* ============================================================== TILE MAP ==
+   one grid, generated fresh each run. roads are carved from every portal to
+   the core; enemies follow a dijkstra flow field over them.
+   ========================================================================== */
+const T = 40;                       // world units per tile
+const ROCK=0, GROUND=1, ROAD=2, CORE=3, CRYSTAL=4, PIT=5, PORTAL=6;
+let GW=0, GH=0, map=null, deco=null, towerAt=null;
+let flowD=null, flowX=null, flowY=null;
+let portals=[], coreT={x:0,y:0}, core={x:0,y:0};
+const DX=[1,-1,0,0,1,1,-1,-1], DY=[0,0,1,-1,1,-1,1,-1];
+const idx = (x,y)=> y*GW+x;
+const inb = (x,y)=> x>=0&&y>=0&&x<GW&&y<GH;
+const buildable = i => (map[i]===GROUND||map[i]===CRYSTAL) && towerAt[i]===0;
+
+function genMap(){
+  GW = IS_TOUCH ? 78 : 102;
+  GH = IS_TOUCH ? 56 : 72;
+  /* keep rolling until the map is both connected and defensible, relaxing the
+     defensibility bar late so generation always terminates */
+  for(let attempt=0; attempt<26; attempt++){
+    if(carveMap(attempt<18 ? 150 : 95)) return;
+  }
+}
+function carveMap(minSpots){
+  const N = GW*GH;
+  map    = new Uint8Array(N).fill(GROUND);
+  deco   = new Uint8Array(N);
+  towerAt= new Int32Array(N);
+
+  /* Rock ridges. Buildable ground is deliberately scarce — where you can put a
+     tower is the main constraint of a map, so the ridges are dense and the
+     open shelves beside the lanes are what you fight over. */
+  const blobs = 30 + randi(0,14);
+  for(let b=0;b<blobs;b++){
+    let x = rand(3,GW-3), y = rand(3,GH-3);
+    const len = randi(14,40), r = rand(1.5,3.6), a0 = rand(0,TAU);
+    let a = a0;
+    for(let s=0;s<len;s++){
+      a += rand(-.5,.5);
+      x += Math.cos(a)*1.3; y += Math.sin(a)*1.3;
+      if(x<2||y<2||x>GW-3||y>GH-3) break;
+      stamp(x|0, y|0, r, ROCK);
+    }
+  }
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    if(x<1||y<1||x>=GW-1||y>=GH-1) map[idx(x,y)]=ROCK;
+  }
+
+  /* core sits near the middle with a little jitter */
+  coreT = { x:(GW>>1)+randi(-5,5), y:(GH>>1)+randi(-4,4) };
+  core  = { x:(coreT.x+.5)*T, y:(coreT.y+.5)*T };
+
+  /* portals ring the border, roughly evenly spaced. They wake up on a
+     schedule — the siege widens as the run goes on, so an early defence only
+     has to cover one or two lanes. */
+  const nP = randi(4,6);
+  const WAKE = [1,4,8,13,18,24];
+  portals = [];
+  const base = rand(0,TAU);
+  for(let i=0;i<nP;i++){
+    const a = base + i/nP*TAU + rand(-.22,.22);
+    const rx = (GW/2-4)*.98, ry = (GH/2-4)*.98;
+    const px = clamp(Math.round(coreT.x + Math.cos(a)*rx), 3, GW-4);
+    const py = clamp(Math.round(coreT.y + Math.sin(a)*ry), 3, GH-4);
+    portals.push({ tx:px, ty:py, x:(px+.5)*T, y:(py+.5)*T, a, t:rand(0,TAU),
+                   wake: WAKE[i]!=null?WAKE[i]:15 });
+  }
+
+  /* Junctions: every lane merges into one of a few approach roads before the
+     core, so a well-placed cluster of towers can cover several portals. */
+  const nJ = nP<=4 ? 2 : 3;
+  const jBase = base + rand(-.4,.4);
+  const junctions = [];
+  for(let i=0;i<nJ;i++){
+    const a = jBase + i/nJ*TAU;
+    const r = rand(10,15);
+    junctions.push({ x: clamp(Math.round(coreT.x+Math.cos(a)*r), 4, GW-5),
+                     y: clamp(Math.round(coreT.y+Math.sin(a)*r*.8), 4, GH-5), a });
+  }
+
+  /* winding lane per portal → nearest junction, then junction → core */
+  for(const p of portals){
+    let j = junctions[0], bd = 1e9;
+    for(const q of junctions){
+      let d = Math.abs(((q.a-p.a+Math.PI*3)%TAU)-Math.PI);
+      if(d<bd){ bd=d; j=q; }
+    }
+    carveWinding(p.tx, p.ty, j.x, j.y, rand(.24,.34));
+    map[idx(p.tx,p.ty)] = PORTAL;
+  }
+  for(const j of junctions) carveWinding(j.x, j.y, coreT.x, coreT.y, .14);
+
+  /* a small guaranteed shelf at the core — the home killzone always exists,
+     but it is tight enough that you cannot simply ring the core */
+  for(let y=coreT.y-6;y<=coreT.y+6;y++)for(let x=coreT.x-6;x<=coreT.x+6;x++){
+    if(!inb(x,y)||x<1||y<1||x>=GW-1||y>=GH-1) continue;
+    const i=idx(x,y);
+    if(map[i]===ROCK && Math.hypot(x-coreT.x,y-coreT.y)<=6) map[i]=GROUND;
+  }
+  /* core plaza */
+  stamp(coreT.x, coreT.y, 2.6, CORE);
+
+  /* ley crystals — scarce, and worth fighting to build on */
+  let crystals = 0;
+  for(let tries=0; tries<3000 && crystals < 16+randi(0,10); tries++){
+    const x = randi(3,GW-4), y = randi(3,GH-4), i = idx(x,y);
+    if(map[i]!==GROUND) continue;
+    if(nearTile(x,y,3,CRYSTAL)) continue;
+    map[i]=CRYSTAL; crystals++;
+  }
+  /* pits break the remaining ground into separate firing shelves */
+  for(let tries=0, pits=0; tries<3000 && pits<210; tries++){
+    const x = randi(3,GW-4), y = randi(3,GH-4), i = idx(x,y);
+    if(map[i]!==GROUND || nearTile(x,y,1,ROAD)) continue;
+    if(Math.hypot(x-coreT.x, y-coreT.y) < 7) continue;
+    stampOnto(x, y, rand(.9,2.1), PIT, GROUND); pits++;
+  }
+  /* deterministic per-tile speckle for the terrain shader */
+  for(let i=0;i<N;i++) deco[i] = (Math.imul(i^0x9e37, 0x85eb) >>> 16) & 255;
+
+  buildFlow();
+  /* every portal must actually reach the core, or the run is unplayable */
+  for(const p of portals) if(!isFinite(flowD[idx(p.tx,p.ty)])) return false;
+  /* ...and there must be enough ground within reach of a lane to defend with */
+  if(firingSpots() < minSpots) return false;
+  return true;
+}
+function stamp(cx,cy,r,tile){
+  const r2 = r*r;
+  for(let y=Math.floor(cy-r); y<=cy+r; y++)
+    for(let x=Math.floor(cx-r); x<=cx+r; x++){
+      if(!inb(x,y) || x<1||y<1||x>=GW-1||y>=GH-1) continue;
+      const dx=x-cx, dy=y-cy;
+      if(dx*dx+dy*dy<=r2) map[idx(x,y)] = tile;
+    }
+}
+/* a jittered polyline between two tiles, carved as road */
+function carveWinding(ax, ay, bx, by, wobble){
+  const segs = randi(4,7);
+  const pts = [{x:ax,y:ay}];
+  const dx = bx-ax, dy = by-ay;
+  const plen = Math.hypot(dx,dy)||1;
+  const nx = -dy/plen, ny = dx/plen;
+  const amp = plen*wobble;
+  for(let i=1;i<segs;i++){
+    const t = i/segs;
+    const off = Math.sin(t*Math.PI)*rand(-1,1)*amp;
+    pts.push({ x: clamp(ax+dx*t + nx*off + rand(-1.6,1.6), 3, GW-4),
+               y: clamp(ay+dy*t + ny*off + rand(-1.6,1.6), 3, GH-4) });
+  }
+  pts.push({x:bx, y:by});
+  carvePath(pts, rand(1.5,2.0));
+}
+/* like stamp(), but only converts tiles that are currently `from` */
+function stampOnto(cx,cy,r,tile,from){
+  const r2=r*r;
+  for(let y=Math.floor(cy-r); y<=cy+r; y++)
+    for(let x=Math.floor(cx-r); x<=cx+r; x++){
+      if(!inb(x,y)) continue;
+      const dx=x-cx, dy=y-cy;
+      if(dx*dx+dy*dy<=r2){ const i=idx(x,y); if(map[i]===from) map[i]=tile; }
+    }
+}
+function carvePath(pts, r){
+  for(let s=0;s<pts.length-1;s++){
+    const a=pts[s], b=pts[s+1];
+    const d = Math.hypot(b.x-a.x, b.y-a.y);
+    const n = Math.max(1, Math.ceil(d*2.2));
+    for(let i=0;i<=n;i++){
+      const t=i/n, x=lerp(a.x,b.x,t), y=lerp(a.y,b.y,t);
+      stampRoad(x, y, r + Math.sin((s+t)*2.7)*.22);
+    }
+  }
+}
+function stampRoad(cx,cy,r){
+  const r2=r*r;
+  for(let y=Math.floor(cy-r); y<=cy+r; y++)
+    for(let x=Math.floor(cx-r); x<=cx+r; x++){
+      if(!inb(x,y) || x<1||y<1||x>=GW-1||y>=GH-1) continue;
+      const dx=x+.0-cx, dy=y+.0-cy;
+      if(dx*dx+dy*dy<=r2){ const i=idx(x,y); if(map[i]!==CORE) map[i]=ROAD; }
+    }
+}
+/* buildable tiles close enough to a lane that a tower there could actually
+   shoot it — the real measure of whether a generated map is defensible */
+function firingSpots(){
+  let n=0;
+  for(let y=1;y<GH-1;y++)for(let x=1;x<GW-1;x++){
+    const i=idx(x,y);
+    if(map[i]!==GROUND && map[i]!==CRYSTAL) continue;
+    if(nearTile(x,y,4,ROAD)) n++;
+  }
+  return n;
+}
+function nearTile(x,y,r,tile){
+  for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
+    const nx=x+i, ny=y+j;
+    if(inb(nx,ny) && map[idx(nx,ny)]===tile) return true;
+  }
+  return false;
+}
+const walkTile = i => map[i]===ROAD || map[i]===CORE || map[i]===PORTAL;
+/* world-space road test + nearest-road lookup: hostiles never leave the lanes */
+function walkAt(x,y){
+  const tx = Math.floor(x/T), ty = Math.floor(y/T);
+  return inb(tx,ty) && walkTile(idx(tx,ty));
+}
+function nearestRoad(x,y){
+  const cx = clamp(Math.floor(x/T),0,GW-1), cy = clamp(Math.floor(y/T),0,GH-1);
+  let bd = Infinity, bx = core.x, by = core.y;
+  for(let r=1;r<=8;r++){
+    for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){
+      if(Math.max(Math.abs(j),Math.abs(k))!==r) continue;   // ring only
+      const nx=cx+k, ny=cy+j;
+      if(!inb(nx,ny) || !walkTile(idx(nx,ny))) continue;
+      const wx=(nx+.5)*T, wy=(ny+.5)*T;
+      const d=(wx-x)*(wx-x)+(wy-y)*(wy-y);
+      if(d<bd){ bd=d; bx=wx; by=wy; }
+    }
+    if(bd<Infinity) break;                                  // closest ring wins
+  }
+  return {x:bx, y:by};
+}
+
+function buildFlow(){
+  const N=GW*GH;
+  /* float64: float32 rounding would make the heap key compare greater than the
+     stored distance and silently drop most of the graph */
+  flowD = new Float64Array(N).fill(Infinity);
+  flowX = new Float32Array(N); flowY = new Float32Array(N);
+  const hd=[], hi=[];
+  const push=(d,i)=>{ hd.push(d); hi.push(i); let c=hd.length-1;
+    while(c>0){ const p=(c-1)>>1; if(hd[p]<=hd[c]) break;
+      [hd[p],hd[c]]=[hd[c],hd[p]]; [hi[p],hi[c]]=[hi[c],hi[p]]; c=p; } };
+  const pop=()=>{ const d=hd[0], i=hi[0], ld=hd.pop(), li=hi.pop();
+    if(hd.length){ hd[0]=ld; hi[0]=li; let p=0;
+      for(;;){ const l=p*2+1, r=l+1; let m=p;
+        if(l<hd.length&&hd[l]<hd[m]) m=l;
+        if(r<hd.length&&hd[r]<hd[m]) m=r;
+        if(m===p) break;
+        [hd[p],hd[m]]=[hd[m],hd[p]]; [hi[p],hi[m]]=[hi[m],hi[p]]; p=m; } }
+    return [d,i]; };
+
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    const i=idx(x,y);
+    if(map[i]===CORE){ flowD[i]=0; push(0,i); }
+  }
+  while(hd.length){
+    const [d,i]=pop();
+    if(d>flowD[i]+1e-9) continue;
+    const tx=i%GW, ty=(i/GW)|0;
+    for(let k=0;k<8;k++){
+      const nx=tx+DX[k], ny=ty+DY[k];
+      if(!inb(nx,ny)) continue;
+      const ni=idx(nx,ny);
+      if(!walkTile(ni)) continue;
+      if(DX[k]&&DY[k] && (!walkTile(idx(nx,ty))||!walkTile(idx(tx,ny)))) continue;
+      const nd = d + (DX[k]&&DY[k] ? 1.4142 : 1);
+      if(nd < flowD[ni]-1e-4){ flowD[ni]=nd; push(nd,ni); }
+    }
+  }
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    const i=idx(x,y);
+    if(!isFinite(flowD[i])) continue;
+    let best=flowD[i], bx=0, by=0;
+    for(let k=0;k<8;k++){
+      const nx=x+DX[k], ny=y+DY[k];
+      if(!inb(nx,ny)) continue;
+      const ni=idx(nx,ny);
+      if(flowD[ni]<best){ best=flowD[ni]; bx=DX[k]; by=DY[k]; }
+    }
+    const m=Math.hypot(bx,by)||1;
+    flowX[i]=bx/m; flowY[i]=by/m;
+  }
+}
+
+/* ============================================================ TOWER DEFS ==
+   Levels never cap. Damage compounds ~17%/level and fire rate ~2%/level, with
+   extra barrels / chains / pierce unlocking on a level cadence, so a level-60
+   tower is a different weapon from a level-10 one. See upCost() for why the
+   cost curve is pinned just above that.
+   ========================================================================== */
+const TOWERS = {
+  vulcan:{ name:'VULCAN', ic:'▲', color:'#5ef6ff', cost:55, unlock:0, kind:'shot',
+    blurb:'Rapid autocannon. Cheap, relentless.',
+    S:l=>({ dmg:9*Math.pow(1.17,l-1), cd:Math.max(.05,.40*Math.pow(.977,l-1)),
+            rng:174+l*3.4, n:1+Math.floor(l/12), pierce:Math.floor(l/22),
+            spd:940, size:3.4+l*.03 }),
+    txt:s=>`${s.n>1?s.n+'× ':''}${fmt(s.dmg)} dmg · ${(1/s.cd).toFixed(1)}/s`+
+           (s.pierce?` · pierce ${s.pierce}`:'') },
+
+  extractor:{ name:'EXTRACTOR', ic:'⬢', color:'#ffd76a', cost:120, unlock:0, kind:'econ',
+    blurb:'No guns. Prints ◆ every wave and pays interest.',
+    S:l=>({ dmg:0, cd:9e9, rng:0, income: 34*Math.pow(1.19,l-1), interest:.006*l }),
+    txt:s=>`+◆${fmt(s.income)} / wave · +${(s.interest*100).toFixed(1)}% interest` },
+
+  mortar:{ name:'MORTAR', ic:'◎', color:'#ff9a3d', cost:130, unlock:2, kind:'shot', lob:1,
+    blurb:'Lobs shells over everything. Bursts into a ring of fire — the middle is the safe eye.',
+    S:l=>({ dmg:40*Math.pow(1.175,l-1), cd:Math.max(.42,1.85*Math.pow(.978,l-1)),
+            rng:210+l*4.2, splash:86+l*2.2, n:1+Math.floor(l/15), spd:430, size:6+l*.05,
+            arc:1, donut:1 }),
+    txt:s=>`${fmt(s.dmg)} dmg · ring ⌀${(s.splash*2)|0} · ${(1/s.cd).toFixed(2)}/s` },
+
+  flak:{ name:'FLAK', ic:'✸', color:'#ffb03d', cost:95, unlock:4, kind:'shot',
+    blurb:'Short-range shrapnel cone. Shreds anything bunched up.',
+    S:l=>({ dmg:5*Math.pow(1.168,l-1), cd:Math.max(.22,.85*Math.pow(.978,l-1)),
+            rng:126+l*1.9, n:5+Math.floor(l/4), spread:.62, spd:560, size:2.8,
+            pierce:1+Math.floor(l/18) }),
+    txt:s=>`${s.n} × ${fmt(s.dmg)} pellets · ${(1/s.cd).toFixed(2)}/s` },
+
+  resonator:{ name:'RESONATOR', ic:'◈', color:'#ff5ea8', cost:240, unlock:13, kind:'debuff',
+    blurb:'Fires no shells. Hostiles in range take amplified damage from everything.',
+    S:l=>({ dmg:0, cd:9e9, rng:140+l*4.2, amp:.18+l*.022 }),
+    txt:s=>`+${(s.amp*100)|0}% damage taken · rng ${s.rng|0}` },
+
+  pyre:{ name:'PYRE', ic:'▲', color:'#ff6b3d', cost:280, unlock:17, kind:'shot', lob:1,
+    blurb:'Incendiary shell. Leaves the road burning where it lands.',
+    S:l=>({ dmg:26*Math.pow(1.16,l-1), cd:Math.max(.7,2.4*Math.pow(.979,l-1)),
+            rng:230+l*4, splash:70+l*1.6, spd:400, size:6, arc:1,
+            fire:22*Math.pow(1.185,l-1), fireT:4+l*.05 }),
+    txt:s=>`${fmt(s.dmg)} hit · ${fmt(s.fire)}/s burning ground · ${s.fireT.toFixed(1)}s` },
+
+  harpoon:{ name:'HARPOON', ic:'⚓', color:'#6affd8', cost:330, unlock:21, kind:'harpoon',
+    blurb:'Spears one hostile and drags it back down the lane. Heavy single-target.',
+    S:l=>({ dmg:180*Math.pow(1.182,l-1), cd:Math.max(.8,2.6*Math.pow(.978,l-1)),
+            rng:250+l*4.5, pull:70+l*3.4 }),
+    txt:s=>`${fmt(s.dmg)} dmg · drags back ${s.pull|0} · ${(1/s.cd).toFixed(2)}/s` },
+
+  prism:{ name:'PRISM', ic:'❋', color:'#c48cff', cost:520, unlock:26, kind:'prism',
+    blurb:'Splits one beam across several hostiles at once, forever.',
+    S:l=>({ dps:70*Math.pow(1.175,l-1), cd:0, rng:200+l*3.8,
+            forks:2+Math.floor(l/5) }),
+    txt:s=>`${fmt(s.dps)} dps × ${s.forks} beams · rng ${s.rng|0}` },
+
+  cryo:{ name:'CRYO', ic:'❄', color:'#7fd4ff', cost:110, unlock:3, kind:'pulse',
+    blurb:'Freezing pulse. Slows everything in reach.',
+    S:l=>({ dmg:9*Math.pow(1.16,l-1), cd:Math.max(.35,1.2*Math.pow(.982,l-1)),
+            rng:132+l*3.6, slow:Math.min(.82,.30+l*.012), dur:1.5+l*.02 }),
+    txt:s=>`${fmt(s.dmg)} pulse · slow ${(s.slow*100)|0}% · ${(1/s.cd).toFixed(2)}/s` },
+
+  tesla:{ name:'TESLA', ic:'⚡', color:'#b78bff', cost:190, unlock:5, kind:'chain',
+    blurb:'Arcs lightning between packed hostiles.',
+    S:l=>({ dmg:26*Math.pow(1.168,l-1), cd:Math.max(.16,.80*Math.pow(.979,l-1)),
+            rng:172+l*3.2, chain:2+Math.floor(l/7), falloff:Math.min(.92,.62+l*.006),
+            hop:120+l*1.2 }),
+    txt:s=>`${fmt(s.dmg)} dmg · ${s.chain} arcs · ${(1/s.cd).toFixed(2)}/s` },
+
+  laser:{ name:'LANCE', ic:'❙', color:'#ff5ea8', cost:230, unlock:8, kind:'beam',
+    blurb:'Continuous beam that bores hotter the longer it holds.',
+    S:l=>({ dps:44*Math.pow(1.172,l-1), cd:0, rng:196+l*3.6,
+            ramp:1.8+l*.035, rampT:2.6 }),
+    txt:s=>`${fmt(s.dps)} dps · ramps to ${s.ramp.toFixed(1)}× · rng ${s.rng|0}` },
+
+  venom:{ name:'VENOM', ic:'☣', color:'#8dff5e', cost:175, unlock:11, kind:'shot',
+    blurb:'Corrosive rounds. Poison stacks and ignores armour.',
+    S:l=>({ dmg:11*Math.pow(1.15,l-1), cd:Math.max(.24,.95*Math.pow(.98,l-1)),
+            rng:176+l*3.2, dot:14*Math.pow(1.185,l-1), dotT:4.5, splash:34+l*.6,
+            spd:660, size:4.4 }),
+    txt:s=>`${fmt(s.dmg)} hit · ${fmt(s.dot)}/s poison · ${(1/s.cd).toFixed(2)}/s` },
+
+  rail:{ name:'RAILGUN', ic:'⌁', color:'#ffe27a', cost:320, unlock:15, kind:'rail',
+    blurb:'Hypervelocity slug. Pierces an entire column of hostiles.',
+    S:l=>({ dmg:210*Math.pow(1.185,l-1), cd:Math.max(.6,2.4*Math.pow(.978,l-1)),
+            rng:340+l*7, width:16+l*.3, crit:.15+l*.004 }),
+    txt:s=>`${fmt(s.dmg)} pierce · ${(1/s.cd).toFixed(2)}/s · rng ${s.rng|0}` },
+
+  swarm:{ name:'SWARM', ic:'✷', color:'#6affd8', cost:360, unlock:19, kind:'shot',
+    blurb:'Homing micro-missile pods. Saturates a whole lane.',
+    S:l=>({ dmg:30*Math.pow(1.17,l-1), cd:Math.max(.35,1.5*Math.pow(.979,l-1)),
+            rng:214+l*3.6, n:3+Math.floor(l/6), splash:40+l*.7, spd:420, size:3.6,
+            homing:1 }),
+    txt:s=>`${s.n} × ${fmt(s.dmg)} homing · ${(1/s.cd).toFixed(2)}/s` },
+
+  pylon:{ name:'PYLON', ic:'✜', color:'#ff77e0', cost:260, unlock:23, kind:'aura',
+    blurb:'Support mast. Amplifies every tower it covers.',
+    S:l=>({ dmg:0, cd:9e9, rng:150+l*5, buffD:.22+l*.028, buffR:.10+l*.014 }),
+    txt:s=>`+${(s.buffD*100)|0}% dmg · +${(s.buffR*100)|0}% rate · rng ${s.rng|0}` },
+
+  singularity:{ name:'SINGULARITY', ic:'◉', color:'#c48cff', cost:900, unlock:28, kind:'field',
+    blurb:'Gravity well. Drags hostiles in and grinds them apart.',
+    S:l=>({ dps:130*Math.pow(1.19,l-1), cd:0, rng:150+l*3.4, pull:70+l*2.2 }),
+    txt:s=>`${fmt(s.dps)} dps field · pull ${s.pull|0} · rng ${s.rng|0}` },
+};
+const TKEYS = Object.keys(TOWERS);
+/* cost/level (1.20) is deliberately set just above damage/level (1.17) plus the
+   fire-rate gain (1/0.977) — so damage per ◆ is flat, and pumping one tower is
+   never strictly better than covering another lane. Coverage is the decision. */
+const upCost = tw => Math.round(TOWERS[tw.k].cost * .50 * Math.pow(1.20, tw.lv));
+const buyCost = k => Math.max(5, Math.round(TOWERS[k].cost * mods.cost));
+
+/* ============================================================ ENEMY DEFS == */
+const ETYPES = {
+  grunt:  { name:'Grunt',   r:11, hp:1,    spd:82,  color:'#ff5c7a', bounty:1,   from:0  },
+  runner: { name:'Runner',  r:9,  hp:.55,  spd:158, color:'#ffb03d', bounty:.9,  from:3  },
+  swarmling:{name:'Mite',   r:7,  hp:.28,  spd:120, color:'#ff8fe0', bounty:.5,  from:6  },
+  brute:  { name:'Brute',   r:17, hp:5.2,  spd:60,  color:'#c05cff', bounty:2.6, from:7  },
+  flyer:  { name:'Skimmer', r:11, hp:.9,   spd:104, color:'#6affd8', bounty:1.5, from:9, dart:1 },
+  shield: { name:'Bulwark', r:14, hp:3.0,  spd:70,  color:'#8fd8ff', bounty:2.2, from:11, shield:.45 },
+  healer: { name:'Vector',  r:12, hp:2.2,  spd:76,  color:'#8dff5e', bounty:2.4, from:14, heal:1 },
+  splitter:{name:'Divisor', r:15, hp:3.4,  spd:72,  color:'#ffe27a', bounty:2.0, from:16, split:1 },
+  wraith: { name:'Wraith',  r:12, hp:2.0,  spd:186, color:'#b78bff', bounty:2.6, from:19, dart:1 },
+  titan:  { name:'Titan',   r:22, hp:16,   spd:48,  color:'#ff3e6d', bounty:6,   from:23, shield:.30 },
+  boss:   { name:'HERALD',  r:34, hp:120,  spd:42,  color:'#ff2f6e', bounty:34,  from:9999, boss:1, shield:.35 },
+};
+
+/* Wave-scaled numbers — everything here compounds without limit.
+   The curves are the whole balance of the game:
+     · enemy hp growth accelerates (quadratic term in the exponent)
+     · income grows a flat 20%/wave, and damage-per-scrap improves with level
+       (dmg +17%/level vs upgrade cost +14%/level), so player power grows as
+       roughly income^1.35 — which is what keeps pace with the accelerating hp.
+   Net effect: the player pulls ahead through the mid game and the curve
+   catches back up somewhere past wave 45. */
+const HP_BASE    = 14, BOUNTY_BASE = 3;
+const hpScale    = w => Math.exp(.195*(w-1) + .0013*(w-1)*(w-1));
+const bountyScale= w => Math.pow(1.20, w-1) * (1 + (w-1)*.10);
+const coreDmg    = w => 2 + w*.6;
+const waveCash   = w => Math.round(90 * Math.pow(1.20, w-1));
+
+/* ================================================================ STATE == */
+let G = null;
+let mods = null;
+const cam = { x:0, y:0, z:1, tx:0, ty:0, tz:1 };
+let enemies=[], shots=[], fx=[], texts=[], beams=[], towers=[], fires=[];
+let state='menu', speed=1, paused=false, shake=0, shakeT=0, flashA=0;
+
+function newMods(){
+  return { dmg:1, rate:1, rng:1, splash:1, slow:1, bounty:1, interest:.02,
+           crit:.02, critMul:2.2, chainAdd:0, pierceAdd:0, lvl:0, cost:1,
+           dot:1, double:0, slowDmg:0, exec:0, abilPow:1, abilCd:1, coreRegen:0,
+           sell:.6, ley:1.35 };
+}
+function newGame(){
+  genMap();
+  mods = newMods();
+  mods.dmg   *= 1 + meta.mDmg*.05;
+  mods.rate  *= 1 + meta.mRate*.04;
+  mods.rng   *= 1 + meta.mRng*.04;
+  mods.crit  += meta.mCrit*.02;
+  mods.splash*= 1 + meta.mSplash*.07;
+  mods.bounty*= 1 + meta.mScrap*.06;
+  mods.lvl   += meta.mLevel;
+  mods.abilCd*= Math.max(.3, 1 - meta.mAbil*.07);
+  mods.coreRegen += meta.mRegen*.03;
+  mods.sell   = .6 + meta.mSell*.05;
+  mods.ley    = 1.35 + meta.mLey*.12;
+
+  enemies=[]; shots=[]; fx=[]; texts=[]; beams=[]; towers=[]; fires=[];
+  const maxHp = 260 + meta.mCore*30;
+  G = {
+    wave:1, reached:1, inPlay:[], pending:0, phase:'build', phaseT:32, waveT:0,
+    scrap: 500 + meta.mStart*80,
+    coreHp:maxHp, coreMax:maxHp, kills:0, spawned:0, queue:[], leaked:0,
+    sel:null, place:null, boons:[], t:0, unlocked:{},
+    abil:{ strike:{cd:0,max:34,ic:'✹',nm:'STRIKE',key:'Q',aim:1},
+           freeze:{cd:0,max:26,ic:'❄',nm:'FREEZE',key:'E'},
+           over:  {cd:0,max:42,ic:'⏩',nm:'OVERDRIVE',key:'R'},
+           repair:{cd:0,max:0, ic:'✚',nm:'REPAIR',key:'F',cost:1} },
+    overT:0, freezeT:0, armed:null,
+  };
+  cam.x = cam.tx = core.x; cam.y = cam.ty = core.y;
+  cam.z = cam.tz = IS_TOUCH ? .5 : .68;
+  refreshUnlocks(); buildPalette(); buildMini(); recalcAll();
+}
+function refreshUnlocks(){
+  for(const k of TKEYS) G.unlocked[k] = G.wave >= TOWERS[k].unlock;
+}
+
+/* =============================================================== EFFECTS = */
+function burst(x,y,color,n,spd,life=.5,size=3){
+  if(fx.length>900) return;
+  for(let i=0;i<n;i++){
+    const a=rand(0,TAU), s=rand(spd*.25,spd);
+    fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life,max:life,color,size});
+  }
+}
+function ring(x,y,r,color,life=.35,w=3){ if(beams.length<400) beams.push({ring:1,x,y,r,color,life,max:life,w}); }
+function ftext(x,y,txt,color,size=14){
+  if(texts.length>44) texts.shift();      // newest numbers always win the slot
+  texts.push({x,y,txt,color,size,life:.75,vy:-52});
+}
+function addShake(a){ shake=Math.min(24, shake+a); shakeT=.3; }
+function banner(txt,color){
+  const b=$('banner'); b.textContent=txt; b.style.color=color;
+  b.style.textShadow=`0 0 40px ${color}`;
+  b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+}
+let toastT=0;
+function toast(txt){ const e=$('toast'); e.textContent=txt; e.style.opacity=1; toastT=1.4; }
+
+/* ========================================================== SPATIAL HASH = */
+const HC = 88;
+let hash = new Map();
+function hkey(cx,cy){ return (cx+2048)*4096 + (cy+2048); }
+function buildHash(){
+  hash.clear();
+  for(let i=0;i<enemies.length;i++){
+    const e=enemies[i]; if(e.dead) continue;
+    const k = hkey(Math.floor(e.x/HC), Math.floor(e.y/HC));
+    let a=hash.get(k); if(!a){ a=[]; hash.set(k,a); }
+    a.push(e);
+  }
+}
+const qbuf = [];
+function query(x,y,r,out){
+  out.length=0;
+  const r2=r*r;
+  const x0=Math.floor((x-r)/HC), x1=Math.floor((x+r)/HC);
+  const y0=Math.floor((y-r)/HC), y1=Math.floor((y+r)/HC);
+  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){
+    const a=hash.get(hkey(cx,cy)); if(!a) continue;
+    for(let i=0;i<a.length;i++){
+      const e=a[i]; if(e.dead) continue;
+      const dx=e.x-x, dy=e.y-y;
+      if(dx*dx+dy*dy <= r2) out.push(e);
+    }
+  }
+  return out;
+}
+
+/* ================================================================ DAMAGE == */
+/* `quiet` sources (beams, gravity fields, poison) tick many times per second on
+   many hostiles — their damage is pooled and flushed as one number instead of a
+   blizzard. Discrete hits throttle per hostile, and crits always cut the line. */
+function damage(e, amount, color, canCrit=true, quiet=false){
+  if(e.dead) return 0;
+  let dmg = amount;
+  if(mods.slowDmg && e.slowT>0) dmg *= 1 + mods.slowDmg;
+  if(e.ampT>0) dmg *= 1 + e.amp;        // resonator softening
+  if(e.shield) dmg *= (1 - e.shield);
+  let crit=false;
+  if(canCrit && Math.random() < mods.crit){ dmg *= mods.critMul; crit=true; }
+  dmg *= rand(.94,1.06);            // same ±6% jitter as ROGUE, so repeated
+                                    // hits never read as the identical number
+  e.hp -= dmg;
+  e.flash = .09;
+  if(quiet){
+    e.acc = (e.acc||0) + dmg; e.accColor = color;
+  } else if(dmg>=1 && (crit || G.t >= (e.txtT||0))){
+    // throttle scales with crowd size — snappy when it's quiet, sparse in chaos
+    e.txtT = G.t + .14 + Math.min(.45, enemies.length*.004);
+    ftext(e.x+rand(-6,6), e.y-e.r-4, crit? fmt(dmg)+'!' : fmt(dmg),
+          crit?'#ffd76a':(color||'#fff'), crit?21:14);
+  }
+  /* execute: boons can add a hp-threshold finisher */
+  if(mods.exec && e.hp>0 && !e.boss && e.hp < e.mhp*mods.exec) e.hp = 0;
+  if(e.hp<=0) killEnemy(e, color);
+  else if(!quiet && Math.random()<.12) SFX.kill();
+  return dmg;
+}
+function killEnemy(e, color){
+  if(e.dead) return;
+  e.dead = true;
+  G.kills++;
+  const gain = Math.max(1, Math.round(e.bounty * mods.bounty));
+  G.scrap += gain;
+  burst(e.x, e.y, color||e.color, e.boss?46:(e.r>14?12:6), e.boss?300:170, .45, e.boss?5:3);
+  if(e.boss){ addShake(14); ring(e.x,e.y,140,'#ff2f6e',.6,6); SFX.boom(); }
+  if(e.split && e.gen<2){
+    for(let i=0;i<2;i++){
+      const c = spawnEnemy('grunt', e.x+rand(-14,14), e.y+rand(-14,14), {
+        hpMul:.34*e.hpMulBase, scale:.72, gen:(e.gen||0)+1, w:e.w });
+      if(c){ c.color='#ffe27a'; }
+    }
+  }
+}
+function hurtCore(amount){
+  G.coreHp -= amount;
+  G.leaked++;
+  addShake(9); flashA = .3; SFX.hurt();
+  ring(core.x, core.y, 90, '#ff3e6d', .5, 6);
+  if(G.coreHp<=0){ G.coreHp=0; gameOver(); }
+}
+
+/* =============================================================== ENEMIES == */
+function spawnEnemy(kind, x, y, opt={}){
+  if(enemies.length >= MAX_ENEMIES) return null;
+  const d = ETYPES[kind];
+  /* scaling follows the wave this hostile belongs to, not the wave counter —
+     with several waves rushed onto the field at once they differ */
+  const w = opt.w != null ? opt.w : G.wave;
+  const hpMulBase = opt.hpMul!=null ? opt.hpMul : 1;
+  const elite = opt.elite ? 1 : 0;
+  const scale = opt.scale || 1;
+  const hp = d.hp * HP_BASE * hpScale(w) * hpMulBase * (elite?3.1:1);
+  const e = {
+    kind, x, y, vx:0, vy:0, dead:false,
+    r: d.r*scale*(elite?1.25:1),
+    hp, mhp:hp, hpMulBase,
+    spd: d.spd*(elite?1.16:1)*rand(.94,1.06)*(1+Math.min(.5,w*.006)),
+    color: d.color, bounty: d.bounty * BOUNTY_BASE * bountyScale(w) * (elite?3:1) * (opt.bounty||1),
+    dart: d.dart||0, shield: d.shield||0, heal: d.heal||0, split: d.split||0,
+    boss: d.boss||0, elite, gen: opt.gen||0,
+    slow:0, slowT:0, poison:0, poisonT:0, flash:0, prog:1e9,
+    acc:0, accColor:null, accT:0, txtT:0, amp:0, ampT:0, w,
+    lane: rand(-1,1), wob: rand(0,TAU), beamT:0,
+    dmgCore: coreDmg(w) * (d.boss?9:(d.r>16?2.2:1)) * (elite?2:1),
+  };
+  enemies.push(e);
+  return e;
+}
+
+/* ============================================================ WAVE BUILD == */
+function availableKinds(w){
+  const out=[];
+  for(const k in ETYPES){ const d=ETYPES[k]; if(!d.boss && w>=d.from) out.push(k); }
+  return out;
+}
+function activePortals(w){
+  const a = portals.filter(p=>w>=p.wake);
+  return a.length?a:portals;
+}
+function buildWave(w){
+  const q=[];
+  const kinds = availableKinds(w);
+  const active = activePortals(w);
+  const groups = clamp(2 + Math.floor(w/4), 2, 7);
+  const budget = 10 + w*4 + w*w*.16;   // headcount grows faster than hp: late
+                                       // waves should be a flood, not a trickle
+  const dur = clamp(16 + w*.35, 16, 46);
+  const eliteChance = w<6 ? 0 : Math.min(.28, (w-5)*.012);
+
+  let left = budget;
+  for(let g=0; g<groups; g++){
+    const kind = pick(kinds);
+    const d = ETYPES[kind];
+    const share = g===groups-1 ? left : budget/groups*rand(.7,1.35);
+    left -= share;
+    let n = Math.max(1, Math.round(share/Math.max(.8, d.hp*.9+.35)));
+    n = Math.min(n, 240);
+    const p = pick(active);
+    const t0 = rand(0, dur*.65);
+    const gap = clamp(dur*.32/n, .045, 1.1);
+    for(let i=0;i<n;i++){
+      q.push({ t: t0 + i*gap, kind, p, w, elite: Math.random()<eliteChance });
+    }
+  }
+  /* boss cadence — every 10 waves, and they stack up */
+  if(w%10===0){
+    const nb = 1 + Math.floor(w/30);
+    for(let i=0;i<nb;i++){
+      q.push({ t: 4+i*3.5, kind:'boss', p:pick(active), w, elite:false,
+               hpMul: 1 + Math.floor(w/10)*.35 });
+    }
+  }
+  q.sort((a,b)=>a.t-b.t);
+  return q;
+}
+
+/* ============================================================== TOWERS ==== */
+function towerStats(tw){
+  const d = TOWERS[tw.k];
+  const s = d.S(tw.lv + mods.lvl);
+  const aD = tw.auraD||0, aR = tw.auraR||0;
+  const cm = tw.crystal ? mods.ley : 1;
+  const cr = tw.crystal ? 1.15 : 1;
+  if(s.dmg) s.dmg *= mods.dmg * (1+aD) * cm;
+  if(s.dps) s.dps *= mods.dmg * (1+aD) * cm;
+  if(s.dot) s.dot *= mods.dmg * mods.dot * (1+aD) * cm;
+  if(s.fire) s.fire *= mods.dmg * mods.dot * (1+aD) * cm;
+  if(s.amp) s.amp *= cm;
+  if(s.forks!=null) s.forks += mods.chainAdd;
+  if(s.cd && s.cd<9e8) s.cd = s.cd / (mods.rate * (1+aR));
+  if(s.rng) s.rng *= mods.rng * cr;
+  if(s.splash) s.splash *= mods.splash;
+  if(s.chain!=null) s.chain += mods.chainAdd;
+  if(s.pierce!=null) s.pierce += mods.pierceAdd;
+  if(s.slow) s.slow = Math.min(.9, s.slow * mods.slow);
+  if(s.income) s.income *= 1 + (mods.bounty-1)*.5;
+  return s;
+}
+function recalcAll(){
+  /* pylon auras first, then per-tower cached stats */
+  for(const t of towers){ t.auraD=0; t.auraR=0; }
+  for(const p of towers){
+    if(p.k!=='pylon') continue;
+    const ps = TOWERS.pylon.S(p.lv+mods.lvl);
+    const r = ps.rng * mods.rng * (p.crystal?1.15:1);
+    const r2 = r*r;
+    for(const t of towers){
+      if(t===p || t.k==='pylon') continue;
+      const dx=t.x-p.x, dy=t.y-p.y;
+      if(dx*dx+dy*dy<=r2){ t.auraD += ps.buffD; t.auraR += ps.buffR; }
+    }
+    p.rngCache = r;
+  }
+  for(const t of towers) t.s = towerStats(t);
+  updatePalette();
+}
+function placeTower(k, tx, ty){
+  const i = idx(tx,ty);
+  if(!inb(tx,ty) || !buildable(i)){ SFX.nope(); toast('CANNOT BUILD THERE'); return false; }
+  const cost = buyCost(k);
+  if(G.scrap < cost){ SFX.nope(); toast('NOT ENOUGH ◆'); return false; }
+  G.scrap -= cost;
+  const tw = { k, tx, ty, x:(tx+.5)*T, y:(ty+.5)*T, lv:1, cd:0, ang:-Math.PI/2,
+               target:null, mode:0, crystal: map[i]===CRYSTAL, spent:cost,
+               beamT:0, auraD:0, auraR:0, flash:0 };
+  towers.push(tw);
+  towerAt[i] = towers.length;    // 1-based
+  recalcAll();
+  ring(tw.x, tw.y, 40, TOWERS[k].color, .4, 3);
+  SFX.build();
+  return true;
+}
+function sellTower(tw){
+  const back = Math.round(tw.spent*mods.sell);
+  G.scrap += back;
+  towerAt[idx(tw.tx,tw.ty)] = 0;
+  const i = towers.indexOf(tw);
+  towers.splice(i,1);
+  for(let j=0;j<towers.length;j++) towerAt[idx(towers[j].tx,towers[j].ty)] = j+1;
+  if(G.sel===tw) G.sel=null;
+  ftext(tw.x, tw.y, '+◆'+fmt(back), '#ffd76a', 16);
+  burst(tw.x,tw.y,'#ffd76a',10,120,.4,3);
+  recalcAll(); SFX.sell(); updatePanel();
+}
+function upgradeTower(tw){
+  const c = upCost(tw);
+  if(G.scrap < c){ SFX.nope(); toast('NOT ENOUGH ◆'); return; }
+  G.scrap -= c; tw.lv++; tw.spent += c; tw.flash=.35;
+  recalcAll(); SFX.up(); updatePanel();
+  ring(tw.x,tw.y,34,TOWERS[tw.k].color,.35,3);
+}
+
+const MODES = ['FIRST','STRONG','CLOSE'];
+function findTarget(tw, s){
+  const list = query(tw.x, tw.y, s.rng, qbuf);
+  if(!list.length) return null;
+  let best=null, bv=-Infinity;
+  for(let i=0;i<list.length;i++){
+    const e=list[i];
+    let v;
+    if(tw.mode===0) v = -e.prog;               // furthest along the road
+    else if(tw.mode===1) v = e.hp;             // biggest health pool
+    else { const dx=e.x-tw.x, dy=e.y-tw.y; v = -(dx*dx+dy*dy); }
+    if(v>bv){ bv=v; best=e; }
+  }
+  return best;
+}
+
+function towerUpdate(dt){
+  const rateMul = G.overT>0 ? 2.5 : 1;
+  for(let i=0;i<towers.length;i++){
+    const tw = towers[i];
+    const s = tw.s;
+    const d = TOWERS[tw.k];
+    if(tw.flash>0) tw.flash-=dt;
+
+    if(d.kind==='econ' || d.kind==='aura') continue;
+
+    /* resonator: no guns, just marks everything in range as softer */
+    if(d.kind==='debuff'){
+      const list = query(tw.x, tw.y, s.rng, qbuf);
+      for(let j=0;j<list.length;j++){
+        const e=list[j];
+        if(s.amp > e.amp){ e.amp = s.amp; }
+        e.ampT = .25;
+      }
+      tw.beamT = list.length?1:0;
+      continue;
+    }
+
+    /* prism: one emitter, several simultaneous beams */
+    if(d.kind==='prism'){
+      const list = query(tw.x, tw.y, s.rng, qbuf);
+      const n = Math.min(s.forks, list.length);
+      tw.beams = tw.beams || [];
+      tw.beams.length = 0;
+      for(let j=0;j<n;j++){
+        const e = list[j];
+        damage(e, s.dps*dt*rateMul, d.color, false, true);
+        tw.beams.push(e);
+      }
+      if(n) tw.ang = Math.atan2(list[0].y-tw.y, list[0].x-tw.x);
+      continue;
+    }
+
+    if(d.kind==='beam' || d.kind==='field'){
+      /* continuous emitters */
+      if(d.kind==='field'){
+        const list = query(tw.x, tw.y, s.rng, qbuf);
+        for(let j=0;j<list.length;j++){
+          const e=list[j];
+          const dx=tw.x-e.x, dy=tw.y-e.y, dd=Math.hypot(dx,dy)||1;
+          const g = s.pull * dt * (e.boss?.25:1);
+          /* drag them along the lane, never off it */
+          const px2=e.x+dx/dd*g, py2=e.y+dy/dd*g;
+          if(walkAt(px2, e.y)) e.x=px2;
+          if(walkAt(e.x, py2)) e.y=py2;
+          damage(e, s.dps*dt*rateMul, d.color, false, true);
+        }
+        tw.beamT = list.length?1:0;
+      } else {
+        let t = tw.target;
+        if(!t || t.dead || (t.x-tw.x)**2+(t.y-tw.y)**2 > s.rng*s.rng){
+          t = findTarget(tw, s); tw.target=t; tw.beamT=0;
+        }
+        if(t){
+          tw.beamT = Math.min(s.rampT, tw.beamT+dt);
+          const ramp = 1 + (s.ramp-1)*(tw.beamT/s.rampT);
+          tw.ang = Math.atan2(t.y-tw.y, t.x-tw.x);
+          damage(t, s.dps*ramp*dt*rateMul, d.color, false, true);
+          if(Math.random()<dt*6) burst(t.x,t.y,d.color,1,60,.25,2);
+        } else tw.beamT = Math.max(0, tw.beamT-dt*2);
+      }
+      continue;
+    }
+
+    tw.cd -= dt*rateMul;
+    if(tw.cd > 0) continue;
+
+    if(d.kind==='pulse'){
+      const list = query(tw.x, tw.y, s.rng, qbuf);
+      if(!list.length){ tw.cd = .12; continue; }
+      for(let j=0;j<list.length;j++){
+        const e=list[j];
+        damage(e, s.dmg, d.color, true, false);
+        if(!e.dead){ e.slow = Math.max(e.slow, s.slow); e.slowT = Math.max(e.slowT, s.dur); }
+      }
+      ring(tw.x, tw.y, s.rng, d.color, .34, 3);
+      tw.cd = s.cd; tw.flash=.14; SFX.zap();
+      continue;
+    }
+
+    const t = findTarget(tw, s);
+    if(!t){ tw.cd = .1; continue; }
+    tw.ang = Math.atan2(t.y-tw.y, t.x-tw.x);
+    tw.cd = s.cd; tw.flash = .12;
+
+    if(d.kind==='chain'){
+      chainZap(tw, s, t, d.color);
+      SFX.zap();
+    } else if(d.kind==='rail'){
+      railShot(tw, s, t, d.color);
+    } else if(d.kind==='harpoon'){
+      harpoonShot(tw, s, t, d.color);
+    } else {
+      const shots2 = (mods.double && Math.random()<mods.double) ? 2 : 1;
+      for(let r=0;r<shots2;r++) fireShots(tw, s, t, d);
+      d.lob ? SFX.thump() : SFX.shot();
+    }
+  }
+}
+/* Where a target will be when a shell travelling at `spd` gets there. Two
+   passes: guess the flight time from the current position, then re-solve from
+   the predicted one. Good enough for hostiles moving down a lane. */
+function leadTarget(x, y, e, spd){
+  let px=e.x, py=e.y;
+  for(let i=0;i<2;i++){
+    const t = Math.hypot(px-x, py-y)/spd;
+    px = e.x + e.vx*t; py = e.y + e.vy*t;
+  }
+  return {x:px, y:py};
+}
+function fireShots(tw, s, t, d){
+  const n = s.n||1;
+
+  /* --- mortars lob: a real ballistic arc onto a predicted impact point,
+         passing clean over anything between the tube and the target --- */
+  if(s.arc){
+    for(let k=0;k<n;k++){
+      if(shots.length>=MAX_SHOTS) return;
+      let tgt = t;
+      if(n>1 && k>0){
+        const list = query(tw.x, tw.y, s.rng, qbuf);
+        if(list.length) tgt = list[(Math.random()*list.length)|0];
+      }
+      const aim = leadTarget(tw.x, tw.y, tgt, s.spd);
+      /* scatter widens with range — the shell is aimed at ground, not a unit */
+      const dist = Math.hypot(aim.x-tw.x, aim.y-tw.y);
+      const spread = 6 + dist*.045;
+      const ex = aim.x + rand(-spread,spread), ey = aim.y + rand(-spread,spread);
+      const flight = Math.max(.35, dist/s.spd);
+      shots.push({
+        lob:1, x:tw.x, y:tw.y, sx:tw.x, sy:tw.y, ex, ey, z:0,
+        t:0, dur:flight, arcH: 42 + dist*.34, donut:s.donut?1:0,
+        fire:s.fire||0, fireT:s.fireT||0,
+        dmg:s.dmg, r:s.size||6, color:d.color, splash:s.splash||0,
+        spin:rand(0,TAU), spinV:rand(-9,9),
+      });
+    }
+    tw.ang = Math.atan2(shots[shots.length-1].ey-tw.y, shots[shots.length-1].ex-tw.x);
+    return;
+  }
+
+  for(let k=0;k<n;k++){
+    if(shots.length>=MAX_SHOTS) return;
+    let tx=t, ang=tw.ang;
+    if(n>1 && s.homing){
+      /* swarm spreads across whatever else is in range */
+      const list = query(tw.x, tw.y, s.rng, qbuf);
+      if(list.length) tx = list[(Math.random()*list.length)|0];
+      ang = Math.atan2(tx.y-tw.y, tx.x-tw.x);
+    } else if(n>1){
+      /* flak throws a wide cone; everything else keeps a tight barrel spread */
+      ang += (k-(n-1)/2) * (s.spread ? s.spread/(n-1) : .10) + (s.spread?rand(-.05,.05):0);
+    }
+    shots.push({
+      x:tw.x, y:tw.y, ang,
+      vx:Math.cos(ang)*s.spd, vy:Math.sin(ang)*s.spd,
+      dmg:s.dmg, r:s.size||4, color:d.color, life: (s.rng/s.spd)*1.6+.35,
+      splash:s.splash||0, pierce:s.pierce||0, hitset:null,
+      homing:s.homing?1:0, target:s.homing?tx:null, spd:s.spd,
+      dot:s.dot||0, dotT:s.dotT||0, arc:s.arc?1:0, t0:0,
+      sx:tw.x, sy:tw.y, tx:tx.x, ty:tx.y,
+    });
+  }
+}
+function chainZap(tw, s, first, color){
+  let cur = first, dmg = s.dmg;
+  const hit = new Set();
+  const pts = [{x:tw.x,y:tw.y}];
+  for(let i=0;i<=s.chain;i++){
+    if(!cur || cur.dead) break;
+    hit.add(cur);
+    pts.push({x:cur.x, y:cur.y});
+    damage(cur, dmg, color, true, false);
+    dmg *= s.falloff;
+    const list = query(cur.x, cur.y, s.hop, qbuf);
+    let nxt=null, bd=1e9;
+    for(let j=0;j<list.length;j++){
+      const e=list[j]; if(hit.has(e)) continue;
+      const dd=(e.x-cur.x)**2+(e.y-cur.y)**2;
+      if(dd<bd){ bd=dd; nxt=e; }
+    }
+    cur = nxt;
+  }
+  if(pts.length>1 && beams.length<400) beams.push({pts, color, life:.16, max:.16, w:2.4});
+}
+/* spear one hostile and haul it back the way it came — retreat along the flow
+   field, so it is dragged down the lane rather than off it */
+function harpoonShot(tw, s, t, color){
+  damage(t, s.dmg, color, true, false);
+  if(!t.dead){
+    let left = s.pull, guard = 0;
+    while(left > 0 && guard++ < 24){
+      const step = Math.min(12, left); left -= step;
+      const ti = idx(clamp(Math.floor(t.x/T),0,GW-1), clamp(Math.floor(t.y/T),0,GH-1));
+      const bx = -flowX[ti], by = -flowY[ti];        // backwards up the lane
+      if(!bx && !by) break;
+      const nx = t.x + bx*step, ny = t.y + by*step;
+      if(walkAt(nx, t.y)) t.x = nx;
+      if(walkAt(t.x, ny)) t.y = ny; else break;
+    }
+    t.vx *= .2; t.vy *= .2;
+  }
+  if(beams.length<400) beams.push({pts:[{x:tw.x,y:tw.y},{x:t.x,y:t.y}], color, life:.2, max:.2, w:3});
+  burst(t.x, t.y, color, 6, 130, .35, 3);
+  SFX.thump();
+}
+function railShot(tw, s, t, color){
+  const ang = Math.atan2(t.y-tw.y, t.x-tw.x);
+  const ex = tw.x + Math.cos(ang)*s.rng, ey = tw.y + Math.sin(ang)*s.rng;
+  const list = query((tw.x+ex)/2, (tw.y+ey)/2, s.rng/2 + s.width, qbuf);
+  const dx=Math.cos(ang), dy=Math.sin(ang);
+  for(let i=0;i<list.length;i++){
+    const e=list[i];
+    const px=e.x-tw.x, py=e.y-tw.y;
+    const proj = px*dx + py*dy;
+    if(proj<0 || proj>s.rng) continue;
+    const perp = Math.abs(px*dy - py*dx);
+    if(perp > s.width + e.r) continue;
+    damage(e, s.dmg, color, Math.random()<s.crit+mods.crit, false);
+  }
+  if(beams.length<400) beams.push({pts:[{x:tw.x,y:tw.y},{x:ex,y:ey}], color, life:.22, max:.22, w:5});
+  addShake(1.2); SFX.boom();
+}
+
+/* ============================================================ PROJECTILES = */
+/* `donut` blasts put their fire in an annulus: the shell throws its payload
+   outward, so the ring does the work and the middle is the safe eye. On a lane
+   that means one shell crosses the road twice. */
+const DONUT_EYE = .44;                 // hole radius as a fraction of the blast
+function splashHit(x,y,r,dmg,color,src,donut){
+  const list = query(x,y,r,qbuf);
+  for(let i=0;i<list.length;i++){
+    const e=list[i];
+    if(e===src) continue;
+    const dd = Math.hypot(e.x-x, e.y-y);
+    let f;
+    if(donut){
+      const inner = r*DONUT_EYE;
+      f = dd < inner ? .18                                  // sheltered in the eye
+        : 1 - .3*clamp((dd-inner)/(r-inner), 0, 1);         // full on the ring
+    } else {
+      f = 1 - .5*clamp(dd/r, 0, 1);
+    }
+    damage(e, dmg*f, color, true, false);
+  }
+  if(donut){
+    ring(x, y, r, color, .34, 5);
+    ring(x, y, r*DONUT_EYE, color, .26, 3);
+    burstRing(x, y, r*.78, color, 18);
+  } else {
+    ring(x,y,r,color,.28,3);
+  }
+}
+/* burning ground left by incendiary shells — a patch that keeps ticking */
+function lightFire(x,y,r,dps,life,color){
+  for(const f of fires){                       // merge overlapping pools
+    if((f.x-x)**2 + (f.y-y)**2 < (r*.5)**2){
+      f.dps = Math.max(f.dps, dps); f.life = Math.max(f.life, life);
+      f.r = Math.max(f.r, r); return;
+    }
+  }
+  if(fires.length > 60) fires.shift();
+  fires.push({x, y, r, dps, life, max:life, color});
+}
+function fireUpdate(dt){
+  for(let i=fires.length-1;i>=0;i--){
+    const f = fires[i];
+    f.life -= dt;
+    if(f.life<=0){ fires.splice(i,1); continue; }
+    const list = query(f.x, f.y, f.r, qbuf);
+    for(let j=0;j<list.length;j++) damage(list[j], f.dps*dt, f.color, false, true);
+    if(fx.length<800 && Math.random()<dt*22){
+      const a=rand(0,TAU), rr=rand(0,f.r);
+      fx.push({x:f.x+Math.cos(a)*rr, y:f.y+Math.sin(a)*rr, vx:rand(-8,8), vy:rand(-34,-14),
+               life:.5, max:.5, color:f.color, size:2.6});
+    }
+  }
+}
+/* particles thrown along a circle rather than out of a point */
+function burstRing(x,y,rad,color,n){
+  if(fx.length>900) return;
+  for(let i=0;i<n;i++){
+    const a = i/n*TAU + rand(-.12,.12);
+    const s = rand(40,110);
+    fx.push({ x:x+Math.cos(a)*rad, y:y+Math.sin(a)*rad,
+              vx:Math.cos(a)*s, vy:Math.sin(a)*s,
+              life:.45, max:.45, color, size:3.2 });
+  }
+}
+function shotUpdate(dt){
+  for(let i=shots.length-1;i>=0;i--){
+    const p = shots[i];
+
+    /* lobbed shell: follows its arc, collides with nothing, detonates on the
+       ground where it lands */
+    if(p.lob){
+      p.t += dt/p.dur;
+      p.spin += p.spinV*dt;
+      if(p.t >= 1){
+        splashHit(p.ex, p.ey, p.splash, p.dmg, p.color, null, p.donut);
+        if(p.fire) lightFire(p.ex, p.ey, p.splash*.85, p.fire, p.fireT, p.color);
+        if(p.donut) burstRing(p.ex, p.ey, p.splash*.55, '#fff', 10);
+        else { burst(p.ex, p.ey, p.color, 12, 210, .45, 3.4);
+               ring(p.ex, p.ey, p.splash*.45, '#fff', .2, 2); }
+        if(onScreen(p.ex, p.ey, 60)) addShake(1.6);
+        SFX.boom();
+        shots.splice(i,1); continue;
+      }
+      p.x = lerp(p.sx, p.ex, p.t);
+      p.y = lerp(p.sy, p.ey, p.t);
+      p.z = 4*p.arcH*p.t*(1-p.t);       // parabola: zero at both ends
+      continue;
+    }
+
+    p.life -= dt; p.t0 += dt;
+    if(p.life<=0){
+      if(p.splash) splashHit(p.x,p.y,p.splash,p.dmg,p.color,null);
+      shots.splice(i,1); continue;
+    }
+    if(p.homing && p.target && !p.target.dead){
+      const a = Math.atan2(p.target.y-p.y, p.target.x-p.x);
+      const cur = Math.atan2(p.vy,p.vx);
+      let da = a-cur; while(da>Math.PI)da-=TAU; while(da<-Math.PI)da+=TAU;
+      const na = cur + clamp(da, -6*dt, 6*dt);
+      p.vx = Math.cos(na)*p.spd; p.vy = Math.sin(na)*p.spd; p.ang=na;
+    }
+    p.x += p.vx*dt; p.y += p.vy*dt;
+
+    const list = query(p.x, p.y, p.r+16, qbuf);
+    let hitSomething=false;
+    for(let j=0;j<list.length;j++){
+      const e=list[j];
+      if(p.hitset && p.hitset.has(e)) continue;
+      const dd = (e.x-p.x)**2 + (e.y-p.y)**2;
+      if(dd > (e.r+p.r)**2) continue;
+      damage(e, p.dmg, p.color, true, false);
+      if(p.dot && !e.dead){
+        e.poison = Math.max(e.poison, 0) + p.dot;
+        e.poisonT = Math.max(e.poisonT, p.dotT);
+      }
+      hitSomething = true;
+      if(p.pierce>0){
+        p.pierce--;
+        if(!p.hitset) p.hitset = new Set();
+        p.hitset.add(e);
+        continue;
+      }
+      break;
+    }
+    if(hitSomething && p.pierce<=0){
+      if(p.splash) splashHit(p.x,p.y,p.splash,p.dmg*.8,p.color,null);
+      burst(p.x,p.y,p.color,3,90,.24,2.4);
+      if(p.splash) SFX.boom();
+      shots.splice(i,1);
+    }
+  }
+}
+
+/* ============================================================== ABILITIES = */
+function abilReady(k){ return G.abil[k].cd<=0; }
+function useAbility(k, wx, wy){
+  const a = G.abil[k];
+  if(k==='repair'){
+    const missing = G.coreMax - G.coreHp;
+    if(missing<=0){ toast('CORE AT FULL INTEGRITY'); return; }
+    const heal = Math.min(missing, G.coreMax*.25);
+    const cost = Math.round(heal/G.coreMax * waveCash(G.wave) * 10);
+    if(G.scrap<cost){ SFX.nope(); toast(`REPAIR COSTS ◆${fmt(cost)}`); return; }
+    G.scrap -= cost; G.coreHp += heal;
+    ftext(core.x, core.y-40, '+'+fmt(heal), '#6affd8', 18);
+    ring(core.x, core.y, 110, '#6affd8', .5, 5); SFX.up();
+    return;
+  }
+  if(a.cd>0){ SFX.nope(); return; }
+  if(k==='strike'){
+    if(wx==null){ G.armed = G.armed==='strike'?null:'strike'; updateAbil(); return; }
+    const dmg = 340*Math.pow(1.26, G.wave-1)*mods.dmg*mods.abilPow;
+    const r = 150*Math.sqrt(mods.abilPow);
+    splashHit(wx, wy, r, dmg, '#ffbe3d', null);
+    ring(wx,wy,r,'#ffbe3d',.6,7); ring(wx,wy,r*.5,'#fff',.4,4);
+    burst(wx,wy,'#ff9a3d',28,320,.6,4);
+    addShake(12); flashA=.2; SFX.strike();
+    ftext(wx,wy-20,fmt(dmg),'#ffbe3d',20);
+    a.cd = a.max*mods.abilCd; G.armed=null;
+  } else if(k==='freeze'){
+    G.freezeT = 3.4*mods.abilPow;
+    for(const e of enemies){ e.slow=Math.max(e.slow,.85); e.slowT=Math.max(e.slowT,G.freezeT); }
+    ring(core.x,core.y,900,'#7fd4ff',.8,8);
+    flashA=.16; SFX.zap();
+    a.cd = a.max*mods.abilCd;
+  } else if(k==='over'){
+    G.overT = 8*mods.abilPow;
+    banner('OVERDRIVE','#6affd8'); SFX.clear();
+    a.cd = a.max*mods.abilCd;
+  }
+  updateAbil();
+}
+
+/* ================================================================ BOONS === */
+const RARITY = [
+  { k:'common', label:'',          chance:.58, mult:1, color:'#8fd8ff' },
+  { k:'rare',   label:'RARE',      chance:.26, mult:2, color:'#6affd8' },
+  { k:'epic',   label:'EPIC',      chance:.12, mult:3, color:'#c48cff' },
+  { k:'legend', label:'LEGENDARY', chance:.04, mult:5, color:'#ffbe3d' },
+];
+function rollRarity(){
+  let r=Math.random(), acc=0;
+  for(const t of RARITY){ acc+=t.chance; if(r<acc) return t; }
+  return RARITY[0];
+}
+/* every boon takes a rarity multiplier m — the same card can appear forever */
+const BOONS = [
+  { id:'dmg',  ic:'⚡', name:'Overclock',     d:m=>`+${8*m}% damage from every tower`,
+    f:m=>{ mods.dmg *= 1+.08*m; } },
+  { id:'rate', ic:'⏱', name:'Hair Trigger',  d:m=>`+${6*m}% fire rate`,
+    f:m=>{ mods.rate *= 1+.06*m; } },
+  { id:'rng',  ic:'◎', name:'Long Barrel',   d:m=>`+${6*m}% tower range`,
+    f:m=>{ mods.rng *= 1+.06*m; } },
+  { id:'crit', ic:'✜', name:'Targeting AI',  d:m=>`+${3*m}% crit chance`,
+    f:m=>{ mods.crit += .03*m; } },
+  { id:'critm',ic:'✧', name:'Fracture Rounds',d:m=>`+${25*m}% crit damage`,
+    f:m=>{ mods.critMul += .25*m; } },
+  { id:'splash',ic:'◍',name:'Wide Payload',  d:m=>`+${10*m}% splash radius, +${5*m}% damage`,
+    f:m=>{ mods.splash *= 1+.10*m; mods.dmg *= 1+.05*m; } },
+  { id:'slow', ic:'❄', name:'Deep Freeze',   d:m=>`slows are ${8*m}% stronger`,
+    f:m=>{ mods.slow *= 1+.08*m; } },
+  { id:'shatter',ic:'✦',name:'Shatterpoint', d:m=>`+${10*m}% damage to slowed hostiles`,
+    f:m=>{ mods.slowDmg += .10*m; } },
+  { id:'dot',  ic:'☣', name:'Virulence',     d:m=>`+${14*m}% poison damage`,
+    f:m=>{ mods.dot *= 1+.14*m; } },
+  { id:'chain',ic:'⌇', name:'Arc Conduit',   d:m=>`+${m} chain target on arcing towers`,
+    f:m=>{ mods.chainAdd += m; }, rareOnly:1 },
+  { id:'pierce',ic:'➤',name:'Sabot Core',    d:m=>`+${m} pierce on projectiles`,
+    f:m=>{ mods.pierceAdd += m; }, rareOnly:1 },
+  { id:'double',ic:'⟐',name:'Twin Loader',   d:m=>`+${5*m}% chance to fire twice`,
+    f:m=>{ mods.double += .05*m; } },
+  { id:'bounty',ic:'◆', name:'Bounty Grid',  d:m=>`+${10*m}% ◆ from kills`,
+    f:m=>{ mods.bounty *= 1+.10*m; } },
+  { id:'interest',ic:'%',name:'Compound Trust',d:m=>`+${2*m}% interest at wave end`,
+    f:m=>{ mods.interest += .02*m; } },
+  { id:'cost', ic:'⚒', name:'Mass Production',d:m=>`towers cost ${5*m}% less`,
+    f:m=>{ mods.cost = Math.max(.35, mods.cost*(1-.05*m)); } },
+  { id:'core', ic:'♥', name:'Bastion Weave', d:m=>`+${10*m}% core integrity, repaired in full`,
+    f:m=>{ const add=G.coreMax*.10*m; G.coreMax+=add; G.coreHp=G.coreMax; } },
+  { id:'regen',ic:'✚', name:'Nanoswarm',     d:m=>`core repairs ${2*m}% each wave`,
+    f:m=>{ mods.coreRegen += .02*m; } },
+  { id:'abil', ic:'✹', name:'Command Uplink',d:m=>`abilities ${8*m}% stronger, ${6*m}% faster`,
+    f:m=>{ mods.abilPow *= 1+.08*m; mods.abilCd *= Math.max(.25,1-.06*m); } },
+  { id:'lvl',  ic:'▲', name:'Retrofit',      d:m=>`every tower gains +${m} level, forever`,
+    f:m=>{ mods.lvl += m; }, rareOnly:1 },
+  { id:'exec', ic:'☠', name:'Cull Protocol', d:m=>`instantly kill non-boss hostiles below ${2*m}% hp`,
+    f:m=>{ mods.exec += .02*m; }, rareOnly:1 },
+  { id:'cash', ic:'⬢', name:'Salvage Haul',  d:m=>`instantly gain ◆${fmt(waveCash(G.wave)*1.6*m)}`,
+    f:m=>{ G.scrap += Math.round(waveCash(G.wave)*1.6*m); } },
+];
+function rollBoons(n){
+  const out=[], used=new Set();
+  let guard=0;
+  while(out.length<n && guard++<200){
+    const b = pick(BOONS);
+    const rar = rollRarity();
+    if(b.rareOnly && rar.mult<2) continue;
+    if(used.has(b.id)) continue;
+    used.add(b.id);
+    out.push({ b, rar });
+  }
+  return out;
+}
+function applyBoon(o){
+  o.b.f(o.rar.mult);
+  G.boons.push(o.b.id);
+  recalcAll();
+  banner(o.b.name.toUpperCase(), o.rar.color);
+  SFX.up();
+}
+
+/* ============================================================== GAME FLOW = */
+const MAX_INPLAY = 3;                 // how many waves may share the field
+/* the scrap you are paid for pulling a wave forward — the whole point of
+   rushing is that stacked waves pay for the towers that survive them */
+function rushBonus(w, stacked){
+  return Math.round(waveCash(w) * (.55 + .4*stacked) * (1 + meta.mRush*.2));
+}
+function startWave(early){
+  if(G.phase!=='build') return;
+  if(early){
+    const bonus = Math.round(G.phaseT * (6 + G.wave*1.6) * (1 + meta.mRush*.2));
+    if(bonus>0){ G.scrap += bonus; ftext(core.x, core.y-60, '+◆'+fmt(bonus), '#6affd8', 20); }
+  }
+  G.phase='wave'; G.waveT=0; G.spawned=0;
+  G.queue = buildWave(G.wave);
+  G.inPlay = [G.wave];
+  const boss = G.wave%10===0;
+  banner(boss?`WAVE ${G.wave} — HERALD`:`WAVE ${G.wave}`, boss?'#ff2f6e':'#7fd4ff');
+  boss ? SFX.boss() : SFX.wave();
+  G.reached = G.wave;
+  G.wave++; refreshUnlocks();
+  updateHud(0);
+}
+/* pull the next wave onto the field while one is still running */
+function rushWave(){
+  if(G.phase!=='wave' || G.inPlay.length >= MAX_INPLAY) return;
+  const w = G.wave;
+  const q = buildWave(w);
+  for(const it of q) it.t += G.waveT + .4;      // start arriving immediately
+  G.queue = G.queue.concat(q).sort((a,b)=>a.t-b.t);
+  G.inPlay.push(w);
+  const bonus = rushBonus(w, G.inPlay.length-1);
+  G.scrap += bonus;
+  ftext(core.x, core.y-60, '+◆'+fmt(bonus), '#6affd8', 20);
+  const boss = w%10===0;
+  banner(boss?`WAVE ${w} RUSHED — HERALD`:`WAVE ${w} RUSHED`, boss?'#ff2f6e':'#6affd8');
+  boss ? SFX.boss() : SFX.wave();
+  G.reached = w;
+  G.wave++; refreshUnlocks();
+  updateHud(0);
+}
+function waveComplete(){
+  /* every wave on the field resolves at once: each pays out, each owes a boon */
+  let cash = 0;
+  for(const w of G.inPlay) cash += waveCash(w);
+  cash = Math.round(cash * (1 + meta.mWave*.08));
+  let inc = 0, interest = mods.interest;
+  for(const t of towers) if(t.k==='extractor'){ inc += t.s.income; interest += t.s.interest; }
+  const int = Math.round(G.scrap * interest);
+  G.scrap += cash + Math.round(inc) + int;
+  if(mods.coreRegen>0){
+    const heal = Math.min(G.coreMax-G.coreHp, G.coreMax*mods.coreRegen*G.inPlay.length);
+    if(heal>0){ G.coreHp += heal; ftext(core.x, core.y-40, '+'+fmt(heal), '#6affd8', 16); }
+  }
+  ftext(core.x, core.y-90, `+◆${fmt(cash+inc+int)}`, '#ffd76a', 20);
+  SFX.clear();
+  G.pending += G.inPlay.length;
+  G.inPlay = [];
+  G.phase='cards';
+  showCards();
+}
+function nextBuildPhase(){
+  G.phase='build';
+  G.phaseT = clamp(26 - G.wave*.2, 14, 26);
+  updateHud(0);
+}
+function gameOver(){
+  state='dead';
+  document.body.classList.remove('playing');
+  const reached = G.reached;
+  const earned = Math.round(Math.pow(reached, 1.42)*1.6 + G.kills/140);
+  meta.cores += earned;
+  meta.runs++;
+  if(reached>meta.best) meta.best=reached;
+  if(G.kills>meta.bestKills) meta.bestKills=G.kills;
+  saveMeta();
+  $('deadStats').innerHTML =
+    `REACHED <b>WAVE ${reached}</b><br>${G.kills} HOSTILES DESTROYED<br>`+
+    `${towers.length} TOWERS · ${G.boons.length} BOONS<br>`+
+    `<span style="color:#b78bff">⬢ ${earned} CORES BANKED</span><br>`+
+    `<span style="font-size:12px;opacity:.7">BEST: WAVE ${meta.best}</span>`;
+  $('dead').classList.remove('hidden');
+  SFX.boss();
+}
+
+/* ================================================================ UPDATE == */
+function update(dt){
+  G.t += dt;
+  sfxBudget = 5;
+  if(shakeT>0){ shakeT-=dt; if(shakeT<=0) shake=0; } else shake*=Math.pow(.02,dt);
+  if(flashA>0) flashA=Math.max(0,flashA-dt*1.6);
+  if(toastT>0){ toastT-=dt; if(toastT<=0) $('toast').style.opacity=0; }
+  if(G.overT>0) G.overT-=dt;
+  if(G.freezeT>0) G.freezeT-=dt;
+  for(const k in G.abil){ const a=G.abil[k]; if(a.cd>0) a.cd=Math.max(0,a.cd-dt); }
+
+  /* ---- camera ---- */
+  const panSpd = 900/cam.z*dt;
+  if(keys.has('KeyW')||keys.has('ArrowUp'))    cam.ty -= panSpd;
+  if(keys.has('KeyS')||keys.has('ArrowDown'))  cam.ty += panSpd;
+  if(keys.has('KeyA')||keys.has('ArrowLeft'))  cam.tx -= panSpd;
+  if(keys.has('KeyD')||keys.has('ArrowRight')) cam.tx += panSpd;
+  clampCam();
+  cam.x = lerp(cam.x, cam.tx, Math.min(1, dt*18));
+  cam.y = lerp(cam.y, cam.ty, Math.min(1, dt*18));
+  cam.z = lerp(cam.z, cam.tz, Math.min(1, dt*12));
+
+  /* ---- phases ---- */
+  if(G.phase==='build'){
+    G.phaseT -= dt;
+    if(G.phaseT<=0) startWave(false);
+  } else if(G.phase==='wave'){
+    G.waveT += dt;
+    while(G.queue.length && G.queue[0].t <= G.waveT){
+      const q = G.queue[0];
+      if(enemies.length >= MAX_ENEMIES) break;      // stall the spawner, don't drop
+      G.queue.shift();
+      const p = q.p;
+      const e = spawnEnemy(q.kind, p.x+rand(-16,16), p.y+rand(-16,16),
+                           { elite:q.elite, hpMul:q.hpMul||1, w:q.w });
+      if(e && e.boss){ banner('HERALD INBOUND','#ff2f6e'); addShake(8); }
+      G.spawned++;
+    }
+    if(!G.queue.length && !enemies.length) waveComplete();
+  }
+
+  buildHash();
+  enemyUpdate(dt);
+  towerUpdate(dt);
+  shotUpdate(dt);
+  fireUpdate(dt);
+
+  /* ---- particles / texts / beams ---- */
+  for(let i=fx.length-1;i>=0;i--){
+    const p=fx[i]; p.life-=dt;
+    if(p.life<=0){ fx.splice(i,1); continue; }
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=.94; p.vy*=.94;
+  }
+  for(let i=texts.length-1;i>=0;i--){
+    const t=texts[i]; t.life-=dt; t.y+=t.vy*dt; t.vy*=Math.pow(.2,dt);
+    if(t.life<=0) texts.splice(i,1);
+  }
+  for(let i=beams.length-1;i>=0;i--){
+    const b=beams[i]; b.life-=dt;
+    if(b.life<=0) beams.splice(i,1);
+  }
+  /* ---- cull dead ---- */
+  for(let i=enemies.length-1;i>=0;i--) if(enemies[i].dead) enemies.splice(i,1);
+}
+
+function enemyUpdate(dt){
+  const cr2 = 46*46;
+  for(let i=0;i<enemies.length;i++){
+    const e = enemies[i];
+    if(e.dead) continue;
+    if(e.flash>0) e.flash-=dt;
+
+    /* poison */
+    if(e.poisonT>0){
+      e.poisonT-=dt;
+      damage(e, e.poison*dt, '#8dff5e', false, true);
+      if(e.dead) continue;
+      if(Math.random()<dt*3) burst(e.x,e.y,'#8dff5e',1,30,.3,2);
+      if(e.poisonT<=0) e.poison=0;
+    }
+    /* healer aura */
+    if(e.heal && !e.dead){
+      e.healT = (e.healT||0) - dt;
+      if(e.healT<=0){
+        e.healT = 1;
+        const list = query(e.x,e.y,120,qbuf);
+        for(let j=0;j<list.length;j++){
+          const o=list[j];
+          if(o===e) continue;
+          o.hp = Math.min(o.mhp, o.hp + o.mhp*.05);
+        }
+        ring(e.x,e.y,120,'#8dff5e',.3,2);
+      }
+    }
+
+    if(e.acc >= 1 && G.t >= (e.accT||0)){          // flush pooled tick damage
+      e.accT = G.t + .4;
+      ftext(e.x+rand(-5,5), e.y-e.r-4, fmt(e.acc), e.accColor||'#fff', 14);
+      e.acc = 0;
+    }
+
+    if(e.ampT>0){ e.ampT-=dt; if(e.ampT<=0) e.amp=0; }
+
+    let slowF = 1;
+    if(e.slowT>0){ e.slowT-=dt; slowF = 1-e.slow; if(e.slowT<=0){ e.slow=0; } }
+
+    /* steering — every hostile is road-bound. The flow field points down the
+       lane; anything that ends up off-road walks back to the nearest road
+       tile instead of cutting across open ground. */
+    const tx = clamp(Math.floor(e.x/T),0,GW-1), ty = clamp(Math.floor(e.y/T),0,GH-1);
+    const ti = idx(tx,ty);
+    const onRoad = walkTile(ti);
+    e.prog = isFinite(flowD[ti]) ? flowD[ti] : 9999;
+    let dx, dy;
+    const fxv = flowX[ti], fyv = flowY[ti];
+    if(onRoad && (fxv!==0 || fyv!==0)){
+      dx=fxv; dy=fyv;                              // follow the lane
+    } else if(onRoad){
+      dx = core.x-e.x; dy = core.y-e.y;            // on the plaza: close on the core
+      const d = Math.hypot(dx,dy)||1; dx/=d; dy/=d;
+    } else {
+      const back = nearestRoad(e.x, e.y);          // off the lane: get back on
+      dx = back.x-e.x; dy = back.y-e.y;
+      const d = Math.hypot(dx,dy)||1; dx/=d; dy/=d;
+    }
+
+    /* lane wobble keeps a 200-strong column from being a single line */
+    e.wob += dt*2.4;
+    if(onRoad){
+      const px=-dy, py=dx;
+      const off = Math.sin(e.wob)*.18 + e.lane*.5;
+      dx += px*off; dy += py*off;
+      const dl = Math.hypot(dx,dy)||1; dx/=dl; dy/=dl;
+    }
+
+    const sp = e.spd * slowF;
+    const k = Math.min(1, dt*7);
+    e.vx += (dx*sp - e.vx)*k;
+    e.vy += (dy*sp - e.vy)*k;
+
+    /* move one axis at a time so the road edge is a wall you slide along,
+       never a line you can drift through */
+    const nx = e.x + e.vx*dt, ny = e.y + e.vy*dt;
+    if(!onRoad){ e.x = nx; e.y = ny; }             // recovering — move freely
+    else {
+      if(walkAt(nx, e.y)) e.x = nx; else e.vx *= -.15;
+      if(walkAt(e.x, ny)) e.y = ny; else e.vy *= -.15;
+    }
+
+    /* light separation, half the crowd per frame — never off the road */
+    if(((i + frameN) & 1) === 0){
+      const near = query(e.x, e.y, e.r*2.1, qbuf);
+      for(let j=0;j<near.length && j<5;j++){
+        const o=near[j]; if(o===e) continue;
+        let ox=e.x-o.x, oy=e.y-o.y;
+        let d2=ox*ox+oy*oy;
+        if(d2<1e-4){ ox=rand(-1,1); oy=rand(-1,1); d2=1; }
+        const d=Math.sqrt(d2), want=(e.r+o.r)*.86;
+        if(d<want){
+          const push=(want-d)/d*.5;
+          const sx2=e.x+ox*push, sy2=e.y+oy*push;
+          if(!onRoad || walkAt(sx2, sy2)){ e.x=sx2; e.y=sy2; }
+        }
+      }
+    }
+
+    /* core contact */
+    const cdx=e.x-core.x, cdy=e.y-core.y;
+    if(cdx*cdx+cdy*cdy < cr2){
+      hurtCore(e.dmgCore);
+      e.dead = true;
+      burst(e.x,e.y,'#ff3e6d',12,180,.5,3);
+    }
+  }
+}
+
+/* ================================================================ RENDER == */
+const w2sx = wx => (wx-cam.x)*cam.z + W/2;
+const w2sy = wy => (wy-cam.y)*cam.z + H/2;
+const s2wx = sx => (sx-W/2)/cam.z + cam.x;
+const s2wy = sy => (sy-H/2)/cam.z + cam.y;
+function onScreen(wx, wy, m=0){
+  const sx=w2sx(wx), sy=w2sy(wy);
+  return sx>-m && sy>-m && sx<W+m && sy<H+m;
+}
+function clampCam(){
+  const halfW = W/(2*cam.tz), halfH = H/(2*cam.tz);
+  const mw = GW*T, mh = GH*T;
+  cam.tx = clamp(cam.tx, Math.min(halfW, mw/2), Math.max(mw-halfW, mw/2));
+  cam.ty = clamp(cam.ty, Math.min(halfH, mh/2), Math.max(mh-halfH, mh/2));
+}
+let frameN = 0;
+
+function draw(){
+  frameN++;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle = '#05060d';
+  ctx.fillRect(0,0,W,H);
+
+  if(shake>0){
+    const a=rand(0,TAU), m=shake;
+    ctx.translate(Math.cos(a)*m, Math.sin(a)*m);
+  }
+  if(!G){ return; }
+
+  const z = cam.z;
+  const x0 = clamp(Math.floor(s2wx(0)/T)-1, 0, GW-1);
+  const x1 = clamp(Math.ceil (s2wx(W)/T)+1, 0, GW-1);
+  const y0 = clamp(Math.floor(s2wy(0)/T)-1, 0, GH-1);
+  const y1 = clamp(Math.ceil (s2wy(H)/T)+1, 0, GH-1);
+  const ts = T*z + 1;
+
+  /* ---- terrain ---- */
+  for(let y=y0;y<=y1;y++){
+    for(let x=x0;x<=x1;x++){
+      const i = idx(x,y), t = map[i], d = deco[i];
+      let col;
+      /* ground (buildable) is the dark grid, rock (blocked) is the raised grey,
+         road (walked) is the bright blue — the three states must never be
+         confusable at a glance */
+      if(t===ROCK)          col = d<128 ? '#1b2236' : '#1f2740';
+      else if(t===GROUND)   col = d<100 ? '#0a1122' : (d<200?'#0b1325':'#0c1428');
+      else if(t===ROAD)     col = d<128 ? '#2f4f8e' : '#34569a';
+      else if(t===CORE)     col = '#4577bd';
+      else if(t===CRYSTAL)  col = '#2a1240';
+      else if(t===PIT)      col = '#04060c';
+      else                  col = '#4a186a';
+      ctx.fillStyle = col;
+      ctx.fillRect(w2sx(x*T)|0, w2sy(y*T)|0, ts, ts);
+    }
+  }
+  /* road edge glow + crystals, only when zoomed in enough to matter */
+  if(z>.42){
+    ctx.lineWidth = Math.max(1, 1.2*z);
+    for(let y=y0;y<=y1;y++){
+      for(let x=x0;x<=x1;x++){
+        const i=idx(x,y), t=map[i];
+        if(t===GROUND){
+          /* faint build-grid so open ground reads as placeable */
+          ctx.strokeStyle='rgba(96,170,255,.10)';
+          ctx.strokeRect(w2sx(x*T)+.5, w2sy(y*T)+.5, ts-1, ts-1);
+        } else if(t===ROAD || t===CORE){
+          /* draw a cyan edge where road meets non-road */
+          const sx=w2sx(x*T), sy=w2sy(y*T);
+          ctx.strokeStyle='rgba(90,200,255,.16)';
+          ctx.beginPath();
+          if(y>0 && !walkTile(idx(x,y-1))){ ctx.moveTo(sx,sy); ctx.lineTo(sx+ts,sy); }
+          if(y<GH-1 && !walkTile(idx(x,y+1))){ ctx.moveTo(sx,sy+ts); ctx.lineTo(sx+ts,sy+ts); }
+          if(x>0 && !walkTile(idx(x-1,y))){ ctx.moveTo(sx,sy); ctx.lineTo(sx,sy+ts); }
+          if(x<GW-1 && !walkTile(idx(x+1,y))){ ctx.moveTo(sx+ts,sy); ctx.lineTo(sx+ts,sy+ts); }
+          ctx.stroke();
+        } else if(t===CRYSTAL){
+          const cx=w2sx((x+.5)*T), cy=w2sy((y+.5)*T), r=T*.3*z;
+          const pu = .6+.4*Math.sin(G.t*3+x+y);
+          ctx.globalAlpha=.5*pu; drawGlow(cx,cy,r*2.6,'#ff77e0'); ctx.globalAlpha=1;
+          ctx.fillStyle='#ff77e0';
+          ctx.beginPath();
+          ctx.moveTo(cx,cy-r); ctx.lineTo(cx+r*.7,cy); ctx.lineTo(cx,cy+r); ctx.lineTo(cx-r*.7,cy);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+    }
+  }
+
+  /* ---- portals ---- */
+  for(const p of portals){
+    const sx=w2sx(p.x), sy=w2sy(p.y);
+    if(sx<-80||sy<-80||sx>W+80||sy>H+80) continue;
+    const live = G.wave >= p.wake;
+    p.t += live?.02:.005;
+    ctx.globalAlpha = live?.75:.2; drawGlow(sx,sy,52*z,'#b04cff'); ctx.globalAlpha=1;
+    ctx.strokeStyle = live?'#d08cff':'rgba(190,140,255,.35)'; ctx.lineWidth=2*z;
+    for(let k=0;k<3;k++){
+      const r=(12+k*8)*z, a=p.t*(k%2?-1:1)+k;
+      ctx.beginPath(); ctx.arc(sx,sy,r,a,a+2.2); ctx.stroke();
+    }
+    if(!live && z>.4){
+      ctx.fillStyle='rgba(200,160,255,.6)'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.font=`800 ${11*z+3}px Rajdhani,Menlo,monospace`;
+      ctx.fillText('WAVE '+p.wake, sx, sy+34*z);
+    }
+  }
+
+  /* ---- core ---- */
+  {
+    const sx=w2sx(core.x), sy=w2sy(core.y);
+    const pu = .75+.25*Math.sin(G.t*2.4);
+    const hpf = clamp(G.coreHp/G.coreMax,0,1);
+    const col = hpf>.5?'#5ef6ff':hpf>.25?'#ffbe3d':'#ff3e6d';
+    ctx.globalAlpha=.85; drawGlow(sx,sy,86*z*pu,col); ctx.globalAlpha=1;
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(G.t*.28);
+    ctx.strokeStyle=col; ctx.lineWidth=3*z; ctx.fillStyle='rgba(10,26,52,.9)';
+    ctx.beginPath();
+    for(let k=0;k<6;k++){ const a=k/6*TAU, r=30*z; k?ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r):ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.rotate(-G.t*.62);
+    ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=2*z;
+    ctx.beginPath(); ctx.arc(0,0,17*z*pu,0,TAU); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---- tower range preview (selected / placing) ---- */
+  if(G.sel){
+    const s=G.sel.s;
+    const r = (TOWERS[G.sel.k].kind==='aura' ? (G.sel.rngCache||s.rng) : s.rng);
+    if(r>0) drawRange(w2sx(G.sel.x), w2sy(G.sel.y), r*z, TOWERS[G.sel.k].color);
+  }
+  if(G.place && mouse.on){
+    const tx=Math.floor(s2wx(mouse.x)/T), ty=Math.floor(s2wy(mouse.y)/T);
+    const ok = inb(tx,ty) && buildable(idx(tx,ty)) && G.scrap>=buyCost(G.place);
+    const d=TOWERS[G.place];
+    const s=d.S(1+mods.lvl);
+    const cx=w2sx((tx+.5)*T), cy=w2sy((ty+.5)*T);
+    if(s.rng) drawRange(cx,cy,s.rng*mods.rng*z, ok?d.color:'#ff3e6d');
+    ctx.globalAlpha=.55;
+    ctx.fillStyle = ok? d.color : '#ff3e6d';
+    ctx.fillRect(w2sx(tx*T), w2sy(ty*T), T*z, T*z);
+    ctx.globalAlpha=1;
+  }
+  if(G.armed==='strike' && mouse.on){
+    const r = 150*Math.sqrt(mods.abilPow)*z;
+    drawRange(mouse.x, mouse.y, r, '#ffbe3d');
+  }
+
+  /* ---- towers ---- */
+  for(let i=0;i<towers.length;i++){
+    const tw=towers[i];
+    const sx=w2sx(tw.x), sy=w2sy(tw.y);
+    if(sx<-50||sy<-50||sx>W+50||sy>H+50) continue;
+    drawTower(tw, sx, sy, z);
+  }
+
+  /* ---- beams ---- */
+  for(const b of beams){
+    const a = b.life/b.max;
+    ctx.globalAlpha = a;
+    if(b.ring){
+      ctx.strokeStyle=b.color; ctx.lineWidth=b.w*z;
+      ctx.beginPath(); ctx.arc(w2sx(b.x), w2sy(b.y), b.r*z*(1.15-.15*a), 0, TAU); ctx.stroke();
+    } else {
+      ctx.strokeStyle=b.color; ctx.lineWidth=b.w*z*a;
+      ctx.beginPath();
+      ctx.moveTo(w2sx(b.pts[0].x), w2sy(b.pts[0].y));
+      for(let i=1;i<b.pts.length;i++) ctx.lineTo(w2sx(b.pts[i].x), w2sy(b.pts[i].y));
+      ctx.stroke();
+      ctx.globalAlpha=a*.5; ctx.lineWidth=b.w*z*a*2.6; ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+  /* burning ground */
+  for(const f of fires){
+    const sx=w2sx(f.x), sy=w2sy(f.y);
+    if(sx<-80||sy<-80||sx>W+80||sy>H+80) continue;
+    const a = clamp(f.life/f.max,0,1);
+    ctx.globalAlpha = .16 + .13*a + .05*Math.sin(G.t*11 + f.x);
+    drawGlow(sx, sy, f.r*z*1.15, f.color);
+    ctx.globalAlpha = .30*a;
+    ctx.strokeStyle=f.color; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.arc(sx,sy,f.r*z,0,TAU); ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+
+  /* continuous beams from lance / prism / singularity */
+  for(const tw of towers){
+    const d=TOWERS[tw.k];
+    if(d.kind==='prism' && tw.beams && tw.beams.length){
+      const sx=w2sx(tw.x), sy=w2sy(tw.y);
+      ctx.strokeStyle=d.color; ctx.lineWidth=2.2*z;
+      for(const e of tw.beams){
+        if(e.dead) continue;
+        ctx.globalAlpha=.85;
+        ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(w2sx(e.x),w2sy(e.y)); ctx.stroke();
+        ctx.globalAlpha=.25; ctx.lineWidth=6*z; ctx.stroke(); ctx.lineWidth=2.2*z;
+      }
+      ctx.globalAlpha=1;
+    } else if(d.kind==='debuff' && tw.beamT){
+      const sx=w2sx(tw.x), sy=w2sy(tw.y);
+      ctx.globalAlpha=.10+.05*Math.sin(G.t*5);
+      drawGlow(sx,sy,tw.s.rng*z,d.color); ctx.globalAlpha=1;
+      ctx.strokeStyle=d.color; ctx.globalAlpha=.28; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.arc(sx,sy,tw.s.rng*z,0,TAU); ctx.stroke(); ctx.globalAlpha=1;
+    }
+    if(d.kind==='beam' && tw.target && !tw.target.dead && tw.beamT>0){
+      const sx=w2sx(tw.x), sy=w2sy(tw.y), ex=w2sx(tw.target.x), ey=w2sy(tw.target.y);
+      const s=tw.s;
+      const w = (1.5 + 3*(tw.beamT/s.rampT))*z;
+      ctx.strokeStyle=d.color; ctx.globalAlpha=.9; ctx.lineWidth=w;
+      ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex,ey); ctx.stroke();
+      ctx.globalAlpha=.3; ctx.lineWidth=w*3; ctx.stroke(); ctx.globalAlpha=1;
+    } else if(d.kind==='field' && tw.beamT){
+      const sx=w2sx(tw.x), sy=w2sy(tw.y);
+      ctx.globalAlpha=.30+.1*Math.sin(G.t*8);
+      drawGlow(sx,sy,tw.s.rng*z,d.color);
+      ctx.globalAlpha=1;
+    }
+  }
+
+  /* ---- shots ---- */
+  for(let i=0;i<shots.length;i++){
+    const p=shots[i];
+    const sx=w2sx(p.x), sy=w2sy(p.y);
+    if(sx<-40||sy<-60||sx>W+40||sy>H+60) continue;
+    const r=p.r*z;
+
+    if(p.lob){
+      /* ground shadow shrinks as the shell climbs, plus a target reticle so
+         you can read where it is about to land */
+      const gy = sy, hz = p.z*z;
+      const t = p.t;
+      const sh = clamp(1 - p.z/(p.arcH*1.4), .35, 1);
+      ctx.globalAlpha=.34;
+      ctx.fillStyle='#000';
+      ctx.beginPath(); ctx.ellipse(sx, gy, r*1.05*sh, r*.55*sh, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha=1;
+
+      const ex=w2sx(p.ex), ey=w2sy(p.ey);
+      ctx.strokeStyle=p.color; ctx.globalAlpha=.20+.25*t; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.arc(ex, ey, p.splash*z*(1.25-.25*t), 0, TAU); ctx.stroke();
+      ctx.globalAlpha=1;
+
+      /* the shell itself, raised off the ground */
+      const bx=sx, by=gy-hz;
+      ctx.globalAlpha=.55; drawGlow(bx,by,r*3,p.color); ctx.globalAlpha=1;
+      ctx.save(); ctx.translate(bx,by); ctx.rotate(p.spin);
+      ctx.fillStyle=p.color;
+      ctx.beginPath();
+      ctx.moveTo(0,-r*1.5); ctx.lineTo(r*.72,r*.9); ctx.lineTo(0,r*.5); ctx.lineTo(-r*.72,r*.9);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      continue;
+    }
+
+    ctx.globalAlpha=.6; drawGlow(sx,sy,r*3.2,p.color); ctx.globalAlpha=1;
+    ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(sx,sy,r,0,TAU); ctx.fill();
+  }
+
+  /* ---- enemies ---- */
+  for(let i=0;i<enemies.length;i++){
+    const e=enemies[i];
+    const sx=w2sx(e.x), sy=w2sy(e.y);
+    if(sx<-40||sy<-40||sx>W+40||sy>H+40) continue;
+    drawEnemy(e, sx, sy, z);
+  }
+
+  /* ---- particles ---- */
+  for(let i=0;i<fx.length;i++){
+    const p=fx[i];
+    const sx=w2sx(p.x), sy=w2sy(p.y);
+    if(sx<-10||sy<-10||sx>W+10||sy>H+10) continue;
+    ctx.globalAlpha = clamp(p.life/p.max,0,1);
+    ctx.fillStyle=p.color;
+    const s=p.size*z;
+    ctx.fillRect(sx-s/2, sy-s/2, s, s);
+  }
+  ctx.globalAlpha=1;
+
+  /* ---- damage numbers ---- */
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.lineWidth = 3;
+  for(const t of texts){
+    const sx=w2sx(t.x), sy=w2sy(t.y);
+    if(sx<-60||sy<-40||sx>W+60||sy>H+40) continue;
+    ctx.globalAlpha = clamp(t.life/.5,0,1);
+    ctx.font = `800 ${t.size*clamp(z,.6,1.25)}px Menlo,monospace`;
+    ctx.strokeStyle='rgba(0,0,0,.75)';
+    ctx.strokeText(t.txt, sx, sy);
+    ctx.fillStyle=t.color;
+    ctx.fillText(t.txt, sx, sy);
+  }
+  ctx.globalAlpha=1;
+
+  if(flashA>0){
+    ctx.fillStyle=`rgba(255,60,110,${flashA*.5})`;
+    ctx.fillRect(-40,-40,W+80,H+80);
+  }
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawMini();
+}
+function drawRange(sx,sy,r,color){
+  ctx.strokeStyle=color; ctx.globalAlpha=.30; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(sx,sy,r,0,TAU); ctx.stroke();
+  ctx.globalAlpha=.05; ctx.fillStyle=color; ctx.fill();
+  ctx.globalAlpha=1;
+}
+function drawTower(tw, sx, sy, z){
+  const d = TOWERS[tw.k];
+  const r = 15*z;
+  if(tw.crystal){ ctx.globalAlpha=.4; drawGlow(sx,sy,r*2.6,'#ff77e0'); ctx.globalAlpha=1; }
+  if(tw.flash>0){ ctx.globalAlpha=clamp(tw.flash*3,0,.8); drawGlow(sx,sy,r*3,d.color); ctx.globalAlpha=1; }
+
+  /* base plate */
+  ctx.fillStyle='rgba(10,16,32,.92)';
+  ctx.strokeStyle=d.color; ctx.lineWidth=1.6*z;
+  ctx.beginPath();
+  ctx.rect(sx-r, sy-r, r*2, r*2);
+  ctx.fill(); ctx.stroke();
+
+  ctx.save(); ctx.translate(sx,sy);
+  ctx.rotate(tw.ang);
+  ctx.fillStyle=d.color;
+  const k=d.kind;
+  if(d.lob){
+    /* short fat tube on a bipod, drawn foreshortened so it reads as elevated */
+    ctx.fillRect(0, -4.2*z, 11*z, 8.4*z);
+    ctx.beginPath(); ctx.arc(11*z, 0, 4.2*z, 0, TAU); ctx.fill();
+    ctx.globalAlpha=.45;
+    ctx.fillRect(-2*z, -6.4*z, 5*z, 12.8*z);
+    ctx.globalAlpha=1;
+    ctx.beginPath(); ctx.arc(0,0,6.8*z,0,TAU); ctx.fill();
+  } else if(k==='shot'){
+    ctx.fillRect(0, -2.6*z, 17*z, 5.2*z);
+    ctx.beginPath(); ctx.arc(0,0,6.4*z,0,TAU); ctx.fill();
+  } else if(k==='chain'){
+    ctx.beginPath(); ctx.moveTo(14*z,0); ctx.lineTo(-6*z,-7*z); ctx.lineTo(-2*z,0); ctx.lineTo(-6*z,7*z);
+    ctx.closePath(); ctx.fill();
+  } else if(k==='rail'){
+    ctx.fillRect(0,-2*z, 25*z, 4*z);
+    ctx.fillRect(-7*z,-6*z, 10*z, 12*z);
+  } else if(k==='beam'){
+    ctx.fillRect(0,-3.4*z, 20*z, 6.8*z);
+    ctx.beginPath(); ctx.arc(0,0,7*z,0,TAU); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(0,0,8*z,0,TAU); ctx.fill();
+  }
+  ctx.restore();
+
+  if(k==='pulse' || k==='aura' || k==='econ' || k==='field' || k==='debuff' || k==='prism'){
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(G.t*(k==='field'?2:.8));
+    ctx.strokeStyle=d.color; ctx.lineWidth=2*z;
+    ctx.beginPath();
+    for(let i=0;i<3;i++){ const a=i/3*TAU, rr=11*z; ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*rr, Math.sin(a)*rr); }
+    ctx.stroke(); ctx.restore();
+  }
+  /* level pip */
+  if(z>.55){
+    ctx.fillStyle='#fff'; ctx.globalAlpha=.85;
+    ctx.font=`800 ${9*z+2}px Rajdhani,Menlo,monospace`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(tw.lv, sx, sy+r+7*z);
+    ctx.globalAlpha=1;
+  }
+  if(G.sel===tw){
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.6; ctx.globalAlpha=.8;
+    ctx.strokeRect(sx-r-3, sy-r-3, r*2+6, r*2+6);
+    ctx.globalAlpha=1;
+  }
+}
+function drawEnemy(e, sx, sy, z){
+  const r = e.r*z;
+  if(e.boss || e.elite){ ctx.globalAlpha=.55; drawGlow(sx,sy,r*3,e.color); ctx.globalAlpha=1; }
+  ctx.save(); ctx.translate(sx,sy);
+  const ang = Math.atan2(e.vy,e.vx);
+  ctx.rotate(ang);
+  ctx.fillStyle = e.flash>0 ? '#fff' : e.color;
+  if(e.dart){
+    ctx.beginPath();
+    ctx.moveTo(r,0); ctx.lineTo(-r*.7, -r*.85); ctx.lineTo(-r*.25,0); ctx.lineTo(-r*.7, r*.85);
+    ctx.closePath(); ctx.fill();
+  } else if(e.boss){
+    ctx.beginPath();
+    for(let i=0;i<8;i++){ const a=i/8*TAU, rr=i%2?r*.62:r; const px=Math.cos(a)*rr, py=Math.sin(a)*rr;
+      i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
+    ctx.closePath(); ctx.fill();
+  } else if(e.r>15){
+    ctx.beginPath();
+    for(let i=0;i<6;i++){ const a=i/6*TAU; const px=Math.cos(a)*r, py=Math.sin(a)*r;
+      i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
+    ctx.closePath(); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(0,0,r,0,TAU); ctx.fill();
+  }
+  if(e.shield){
+    ctx.strokeStyle='rgba(190,230,255,.7)'; ctx.lineWidth=1.6*z;
+    ctx.beginPath(); ctx.arc(0,0,r+2.5*z,0,TAU); ctx.stroke();
+  }
+  if(e.slowT>0){
+    ctx.strokeStyle='rgba(127,212,255,.85)'; ctx.lineWidth=1.4*z;
+    ctx.beginPath(); ctx.arc(0,0,r+1.2*z, .4, 3.4); ctx.stroke();
+  }
+  if(e.ampT>0){                       // marked by a resonator
+    ctx.strokeStyle='rgba(255,94,168,.9)'; ctx.lineWidth=1.4*z;
+    ctx.beginPath(); ctx.arc(0,0,r+3.4*z, 3.6, 5.8); ctx.stroke();
+  }
+  ctx.restore();
+
+  /* hp bar for the beefy ones */
+  if((e.boss || e.elite || e.r>14) && e.hp<e.mhp && z>.4){
+    const w = e.r*2.4*z, h = 3.2*z+1;
+    const f = clamp(e.hp/e.mhp,0,1);
+    ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(sx-w/2, sy-r-h-4*z, w, h);
+    ctx.fillStyle = e.boss?'#ff2f6e':'#6affd8';
+    ctx.fillRect(sx-w/2, sy-r-h-4*z, w*f, h);
+  }
+}
+
+/* --------------------------------------------------------------- minimap - */
+const miniCv = $('mini');
+const mctx = miniCv.getContext('2d');
+let miniBase=null, miniScale=1, miniOX=0, miniOY=0;
+function buildMini(){
+  miniBase = document.createElement('canvas');
+  miniBase.width=GW; miniBase.height=GH;
+  const g = miniBase.getContext('2d');
+  const img = g.createImageData(GW,GH);
+  for(let i=0;i<GW*GH;i++){
+    const t=map[i];
+    let c;
+    if(t===ROCK) c=[31,39,64];
+    else if(t===GROUND) c=[11,19,37];
+    else if(t===ROAD) c=[52,86,154];
+    else if(t===CORE) c=[90,220,255];
+    else if(t===CRYSTAL) c=[190,80,220];
+    else if(t===PIT) c=[4,6,12];
+    else c=[176,76,255];
+    img.data[i*4]=c[0]; img.data[i*4+1]=c[1]; img.data[i*4+2]=c[2]; img.data[i*4+3]=255;
+  }
+  g.putImageData(img,0,0);
+  const bw=miniCv.width, bh=miniCv.height;
+  miniScale = Math.min(bw/GW, bh/GH);
+  miniOX = (bw-GW*miniScale)/2; miniOY = (bh-GH*miniScale)/2;
+}
+function drawMini(){
+  if(!miniBase) return;
+  mctx.clearRect(0,0,miniCv.width,miniCv.height);
+  mctx.drawImage(miniBase, miniOX, miniOY, GW*miniScale, GH*miniScale);
+  const mx = wx => miniOX + wx/T*miniScale;
+  const my = wy => miniOY + wy/T*miniScale;
+  mctx.fillStyle='#6affd8';
+  for(let i=0;i<towers.length;i++) mctx.fillRect(mx(towers[i].x)-1, my(towers[i].y)-1, 2,2);
+  mctx.fillStyle='#ff5c7a';
+  const step = enemies.length>300?2:1;
+  for(let i=0;i<enemies.length;i+=step) mctx.fillRect(mx(enemies[i].x)-1, my(enemies[i].y)-1, 2,2);
+  /* viewport box */
+  const vw = W/cam.z/T*miniScale, vh = H/cam.z/T*miniScale;
+  mctx.strokeStyle='rgba(255,255,255,.65)'; mctx.lineWidth=1;
+  mctx.strokeRect(mx(cam.x)-vw/2, my(cam.y)-vh/2, vw, vh);
+}
+
+/* ================================================================= HUD === */
+let hudT=0;
+function updateHud(dt){
+  hudT -= dt; if(hudT>0) return; hudT=.08;
+  if(!G) return;
+  const f = clamp(G.coreHp/G.coreMax,0,1);
+  $('coreFill').style.transform = `scaleX(${f})`;
+  $('coreFill').style.background = f>.5? 'linear-gradient(90deg,#00e0ff,#7b5bff)'
+    : f>.25? 'linear-gradient(90deg,#ffbe3d,#ff7b3d)' : 'linear-gradient(90deg,#ff2f6e,#ff5c7a)';
+  $('coreTxt').textContent = `CORE ${Math.ceil(G.coreHp)} / ${Math.round(G.coreMax)}`;
+  $('scrap').textContent = fmt(G.scrap);
+  let inc=0; for(const t of towers) if(t.k==='extractor') inc+=t.s.income;
+  $('income').textContent = inc>0 ? `(+${fmt(inc)}/wave)` : '';
+  /* with waves rushed together the header shows the span on the field */
+  const ip = G.inPlay;
+  $('waveTxt').textContent = ip.length>1
+    ? `WAVE ${ip[0]}–${ip[ip.length-1]}`
+    : `WAVE ${ip.length? ip[0] : G.wave}`;
+  $('phase').textContent = G.phase==='build'
+    ? `DEPLOY  ${Math.max(0,Math.ceil(G.phaseT))}s`
+    : G.phase==='wave' ? `${enemies.length + G.queue.length} INBOUND` : 'CLEARED';
+  $('alive').textContent = enemies.length;
+  $('kills').textContent = G.kills;
+  $('power').textContent = 'x'+(mods.dmg*(1+mods.crit*(mods.critMul-1))).toFixed(1);
+
+  /* SEND WAVE during deploy; RUSH while a wave runs, up to MAX_INPLAY */
+  const go = $('goBtn');
+  const canRush = G.phase==='wave' && ip.length < MAX_INPLAY;
+  go.classList.toggle('hidden', G.phase!=='build' && !canRush);
+  if(G.phase==='build') go.textContent = 'SEND WAVE ▶';
+  else if(canRush) go.textContent = `RUSH WAVE ${G.wave} ▶▶  +◆${fmt(rushBonus(G.wave, ip.length))}`;
+  updateAbil();
+  updatePaletteAffordable();
+}
+function buildPalette(){
+  const bar = $('buildBar');
+  bar.innerHTML = '';
+  TKEYS.forEach((k,i)=>{
+    const d = TOWERS[k];
+    const b = document.createElement('button');
+    b.className='tbtn'; b.dataset.k=k;
+    b.innerHTML = `<span class="key">${i<9?i+1:''}</span>`+
+      `<span class="ic" style="color:${d.color}">${d.ic}</span>`+
+      `<span class="nm">${d.name}</span>`+
+      `<span class="cst">◆${buyCost(k)}</span>`;
+    b.title = d.blurb;
+    b.onclick = ()=>{ selectPlace(k); };
+    bar.appendChild(b);
+  });
+  updatePalette();
+}
+function updatePalette(){
+  if(!G) return;
+  for(const b of $('buildBar').children){
+    const k = b.dataset.k, d = TOWERS[k];
+    const lock = !G.unlocked[k];
+    b.classList.toggle('lock', lock);
+    b.classList.toggle('sel', G.place===k);
+    const cst = b.querySelector('.cst');
+    cst.textContent = lock ? `W${d.unlock}` : '◆'+fmt(buyCost(k));
+    cst.style.color = lock ? '#8fa8c4' : '#ffd76a';
+  }
+}
+function updatePaletteAffordable(){
+  for(const b of $('buildBar').children){
+    const k=b.dataset.k;
+    b.classList.toggle('poor', G.unlocked[k] && G.scrap < buyCost(k));
+    b.classList.toggle('sel', G.place===k);
+  }
+}
+function selectPlace(k){
+  if(!G.unlocked[k]){ SFX.nope(); toast(`UNLOCKS AT WAVE ${TOWERS[k].unlock}`); return; }
+  G.place = G.place===k ? null : k;
+  G.sel = null; G.armed = null;
+  updatePalette(); updatePanel();
+}
+function buildAbilBar(){
+  const bar = $('abilBar');
+  bar.innerHTML='';
+  for(const k in G.abil){
+    const a = G.abil[k];
+    const b = document.createElement('div');
+    b.className='abtn'; b.dataset.k=k;
+    b.innerHTML = `<span class="ic">${a.ic}</span><span class="nm">${a.key} ${a.nm}</span><i class="cd"></i>`;
+    b.onclick = ()=> useAbility(k);
+    bar.appendChild(b);
+  }
+}
+function updateAbil(){
+  for(const b of $('abilBar').children){
+    const k=b.dataset.k, a=G.abil[k];
+    const cd = a.max? clamp(a.cd/(a.max*mods.abilCd),0,1) : 0;
+    b.querySelector('.cd').style.height = (cd*100)+'%';
+    b.classList.toggle('rdy', a.cd<=0);
+    b.classList.toggle('arm', G.armed===k);
+  }
+}
+function updatePanel(){
+  const p = $('towerPanel');
+  if(!G || !G.sel){ p.classList.add('hidden'); return; }
+  const tw = G.sel, d = TOWERS[tw.k], s = tw.s;
+  p.classList.remove('hidden');
+  $('tpName').textContent = d.name;
+  $('tpName').style.color = d.color;
+  $('tpLv').textContent = `LEVEL ${tw.lv}${tw.crystal?'  ✦LEY':''}${mods.lvl?`  (+${mods.lvl})`:''}`;
+  const next = d.S(tw.lv+1+mods.lvl);
+  const cur  = d.S(tw.lv+mods.lvl);
+  let delta='';
+  if(cur.dmg) delta = `<span class="up">▲ dmg ${fmt(cur.dmg*(mods.dmg))} → ${fmt(next.dmg*mods.dmg)}</span>`;
+  else if(cur.dps) delta = `<span class="up">▲ dps ${fmt(cur.dps*mods.dmg)} → ${fmt(next.dps*mods.dmg)}</span>`;
+  else if(cur.income) delta = `<span class="up">▲ ◆${fmt(cur.income)} → ◆${fmt(next.income)}</span>`;
+  else if(cur.buffD) delta = `<span class="up">▲ buff ${(cur.buffD*100)|0}% → ${(next.buffD*100)|0}%</span>`;
+  else if(cur.amp) delta = `<span class="up">▲ amp ${(cur.amp*100)|0}% → ${(next.amp*100)|0}%</span>`;
+  const aura = (tw.auraD? `<br><span style="color:#ff77e0">pylon +${(tw.auraD*100)|0}% dmg</span>`:'');
+  $('tpStats').innerHTML = `${d.txt(s)}${aura}<br>${delta}`;
+  const c = upCost(tw);
+  const ub = $('tpUp');
+  ub.textContent = `UPGRADE ◆${fmt(c)}`;
+  ub.disabled = G.scrap < c;
+  $('tpTgt').textContent = MODES[tw.mode];
+  $('tpTgt').style.display = (d.kind==='econ'||d.kind==='aura'||d.kind==='pulse'||d.kind==='field')?'none':'';
+  $('tpSell').textContent = `SELL ◆${fmt(Math.round(tw.spent*mods.sell))}`;
+}
+
+/* -------------------------------------------------------------- cards UI - */
+let cardOffers=[], rerollCost=50;
+function showCards(){
+  const n = 3 + meta.mCard;
+  cardOffers = rollBoons(n);
+  rerollCost = Math.round(40 + G.wave*8);
+  renderCards();
+  $('cards').classList.remove('hidden');
+}
+function renderCards(){
+  const list = $('cardList');
+  list.innerHTML='';
+  $('cardTitle').textContent = `WAVE ${G.wave-1} CLEARED`;
+  $('rerollBtn').textContent = `↻ REROLL — ◆${fmt(rerollCost)}`;
+  $('skipBtn').textContent = `SKIP FOR ◆${fmt(Math.round(waveCash(G.wave)*.9))}`;
+  cardOffers.forEach(o=>{
+    const el = document.createElement('div');
+    el.className='card';
+    el.style.borderColor = o.rar.color+'88';
+    el.style.boxShadow = `0 0 30px ${o.rar.color}26`;
+    el.innerHTML =
+      `<div class="ci" style="color:${o.rar.color}">${o.b.ic}</div>`+
+      `<div class="cr" style="color:${o.rar.color}">${o.rar.label||'STANDARD'}</div>`+
+      `<div class="cn">${o.b.name}</div>`+
+      `<div class="cd2">${o.b.d(o.rar.mult)}</div>`+
+      `<div class="cs">${o.rar.mult}× POTENCY</div>`;
+    el.onclick = ()=>{ applyBoon(o); closeCards(); };
+    list.appendChild(el);
+  });
+}
+function closeCards(){
+  G.pending = Math.max(0, G.pending-1);
+  if(G.pending > 0){ showCards(); return; }   // rushed waves each owe a boon
+  $('cards').classList.add('hidden');
+  nextBuildPhase();
+}
+
+/* --------------------------------------------------------------- shop UI - */
+function renderShop(){
+  $('shopCur').textContent = '⬢ '+meta.cores;
+  const list=$('shopList'); list.innerHTML='';
+  for(const m of META_DEFS){
+    const lv = meta[m.id], maxed = m.max && lv>=m.max;
+    const cost = metaCost(m);
+    const b=document.createElement('button');
+    b.className='sitem'+(maxed?' max':'');
+    b.innerHTML = `<div class="sn">${m.name}<span class="slv">LV ${lv}</span></div>`+
+      `<div class="sd">${m.desc(lv+ (maxed?0:1))}</div>`+
+      `<div class="sc2">${maxed?'MAXED':'⬢ '+cost}</div>`;
+    b.disabled = maxed || meta.cores<cost;
+    b.onclick = ()=>{
+      if(meta.cores<cost) return;
+      meta.cores-=cost; meta[m.id]++; saveMeta(); renderShop(); SFX.up();
+    };
+    list.appendChild(b);
+  }
+}
+function updateMenu(){
+  $('menuBest').innerHTML = meta.runs
+    ? `BEST WAVE ${meta.best} · ${meta.bestKills} KILLS · `+
+      `<b style="color:#b78bff">⬢ ${meta.cores} TO SPEND</b>`
+    : `<span style="opacity:.7">SURVIVE TO BANK ⬢ CORES FOR PERMANENT UPGRADES</span>`;
+}
+
+/* ================================================================= INPUT = */
+const keys = new Set();
+const mouse = { x:0, y:0, on:false };
+let panning=false, panSX=0, panSY=0, panCX=0, panCY=0, moved=0;
+const pointers = new Map();
+let pinchD=0, pinchZ=1;
+
+addEventListener('keydown', e=>{
+  if(e.repeat) return;
+  keys.add(e.code);
+  if(!$('help').classList.contains('hidden')){
+    if(e.code==='Escape'||e.code==='Slash'||e.code==='KeyH') $('helpBack').click();
+    return;
+  }
+  if(state!=='play') return;
+  const n = e.key && e.key.length===1 ? '123456789'.indexOf(e.key) : -1;
+  if(n>=0 && n<TKEYS.length){ selectPlace(TKEYS[n]); e.preventDefault(); return; }
+  switch(e.code){
+    case 'Escape': G.place=null; G.sel=null; G.armed=null; updatePalette(); updatePanel(); break;
+    case 'KeyU': if(G.sel) upgradeTower(G.sel); break;
+    case 'KeyX': if(G.sel) sellTower(G.sel); break;
+    case 'KeyT': if(G.sel){ G.sel.mode=(G.sel.mode+1)%3; updatePanel(); } break;
+    case 'KeyQ': useAbility('strike'); break;
+    case 'KeyE': useAbility('freeze'); break;
+    case 'KeyR': useAbility('over'); break;
+    case 'KeyF': useAbility('repair'); break;
+    case 'Space': sendOrRush(); e.preventDefault(); break;
+    case 'KeyP': togglePause(); break;
+    case 'Tab': cycleSpeed(); e.preventDefault(); break;
+  }
+});
+addEventListener('keyup', e=> keys.delete(e.code));
+addEventListener('blur', ()=> keys.clear());
+
+cv.addEventListener('contextmenu', e=>e.preventDefault());
+cv.addEventListener('pointerdown', e=>{
+  audioInit(); if(AC && AC.state==='suspended') AC.resume();
+  cv.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  mouse.x=e.clientX; mouse.y=e.clientY; mouse.on=true;
+  if(pointers.size===2){
+    const [a,b]=[...pointers.values()];
+    pinchD = Math.hypot(a.x-b.x, a.y-b.y); pinchZ = cam.tz;
+    panning=false; return;
+  }
+  moved=0;
+  if(e.button===2 || e.button===1 || (IS_TOUCH && G && G.place===null && G.armed===null)){
+    panning=true; panSX=e.clientX; panSY=e.clientY; panCX=cam.tx; panCY=cam.ty;
+  } else if(e.button===0){
+    panning=true; panSX=e.clientX; panSY=e.clientY; panCX=cam.tx; panCY=cam.ty;
+  }
+});
+cv.addEventListener('pointermove', e=>{
+  mouse.x=e.clientX; mouse.y=e.clientY; mouse.on=true;
+  if(pointers.has(e.pointerId)) pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2){
+    const [a,b]=[...pointers.values()];
+    const d = Math.hypot(a.x-b.x, a.y-b.y);
+    if(pinchD>0){ cam.tz = clamp(pinchZ * d/pinchD, .35, 2.2); clampCam(); }
+    return;
+  }
+  if(panning){
+    const dx=e.clientX-panSX, dy=e.clientY-panSY;
+    moved = Math.max(moved, Math.hypot(dx,dy));
+    if(moved>7){
+      cam.tx = panCX - dx/cam.z; cam.ty = panCY - dy/cam.z; clampCam();
+      cam.x = cam.tx; cam.y = cam.ty;
+    }
+  }
+});
+cv.addEventListener('pointerup', e=>{
+  pointers.delete(e.pointerId);
+  if(pointers.size<2) pinchD=0;
+  const wasPanning = panning;
+  panning=false;
+  if(state!=='play' || !G) return;
+  if(moved>7) return;                    // that was a drag, not a click
+  if(e.button===2 || e.button===1){ G.place=null; G.armed=null; G.sel=null; updatePalette(); updatePanel(); return; }
+  clickWorld(e.clientX, e.clientY);
+});
+cv.addEventListener('pointercancel', e=>{ pointers.delete(e.pointerId); panning=false; });
+cv.addEventListener('pointerleave', ()=>{ mouse.on=false; });
+cv.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const before = { x:s2wx(e.clientX), y:s2wy(e.clientY) };
+  cam.tz = clamp(cam.tz * (e.deltaY<0?1.14:1/1.14), .35, 2.2);
+  cam.z = cam.tz;
+  const after = { x:s2wx(e.clientX), y:s2wy(e.clientY) };
+  cam.tx += before.x-after.x; cam.ty += before.y-after.y;
+  cam.x = cam.tx; cam.y = cam.ty;
+  clampCam();
+}, {passive:false});
+
+function clickWorld(sx, sy){
+  const wx = s2wx(sx), wy = s2wy(sy);
+  if(G.armed==='strike'){ useAbility('strike', wx, wy); return; }
+  const tx = Math.floor(wx/T), ty = Math.floor(wy/T);
+  if(!inb(tx,ty)) return;
+  const i = idx(tx,ty);
+  if(G.place){
+    if(placeTower(G.place, tx, ty)){
+      if(G.scrap < buyCost(G.place)) { G.place=null; updatePalette(); }
+    }
+    return;
+  }
+  const ti = towerAt[i];
+  if(ti>0){ G.sel = towers[ti-1]; updatePanel(); }
+  else { G.sel = null; updatePanel(); }
+}
+
+/* minimap click-to-jump */
+miniCv.addEventListener('pointerdown', e=>{
+  const r = miniCv.getBoundingClientRect();
+  const mx = (e.clientX-r.left)*(miniCv.width/r.width);
+  const my = (e.clientY-r.top)*(miniCv.height/r.height);
+  cam.tx = (mx-miniOX)/miniScale*T; cam.ty = (my-miniOY)/miniScale*T;
+  clampCam(); e.stopPropagation();
+});
+
+/* ------------------------------------------------------------ HUD buttons */
+$('tpUp').onclick   = ()=> G.sel && upgradeTower(G.sel);
+$('tpSell').onclick = ()=> G.sel && sellTower(G.sel);
+$('tpTgt').onclick  = ()=> { if(G.sel){ G.sel.mode=(G.sel.mode+1)%3; updatePanel(); } };
+$('goBtn').onclick  = ()=> sendOrRush();
+$('pauseBtn').onclick = ()=> togglePause();
+$('ffBtn').onclick    = ()=> cycleSpeed();
+/* drop focus after any HUD press, or SPACE/ENTER would re-fire the last button
+   instead of doing what the key is bound to */
+$('hud').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(b) b.blur();
+});
+/* the manual covers the whole screen — hold the siege while it's open */
+let helpResume = false;
+$('helpBtn').onclick  = ()=> {
+  helpResume = state==='play' && !paused;
+  if(helpResume) togglePause();
+  $('help').classList.remove('hidden');
+};
+$('helpBack').onclick = ()=> {
+  $('help').classList.add('hidden');
+  if(helpResume){ togglePause(); helpResume=false; }
+};
+$('rerollBtn').onclick= ()=>{
+  if(G.scrap<rerollCost){ SFX.nope(); return; }
+  G.scrap-=rerollCost; rerollCost=Math.round(rerollCost*1.6);
+  cardOffers = rollBoons(3+meta.mCard); renderCards(); SFX.shot();
+};
+$('skipBtn').onclick  = ()=>{
+  G.scrap += Math.round(waveCash(G.wave)*.9);
+  closeCards();
+};
+$('playBtn').onclick  = ()=> startRun();
+$('againBtn').onclick = ()=> { $('dead').classList.add('hidden'); startRun(); };
+$('deadMenu').onclick = ()=> { $('dead').classList.add('hidden'); $('menu').classList.remove('hidden');
+                               state='menu'; updateMenu(); };
+$('shopBtn').onclick  = ()=> { renderShop(); $('shop').classList.remove('hidden'); $('menu').classList.add('hidden'); };
+$('deadShop').onclick = ()=> { renderShop(); $('dead').classList.add('hidden');
+                               $('shop').classList.remove('hidden'); };
+$('shopBack').onclick = ()=> {
+  $('shop').classList.add('hidden');
+  if(state==='dead') $('dead').classList.remove('hidden');
+  else { $('menu').classList.remove('hidden'); updateMenu(); }
+};
+
+/* one control for both: start the wave early, or pull the next one in on top */
+function sendOrRush(){
+  if(G.phase==='build') startWave(true);
+  else if(G.phase==='wave'){
+    if(G.inPlay.length >= MAX_INPLAY){ SFX.nope(); toast(`${MAX_INPLAY} WAVES ALREADY IN PLAY`); }
+    else rushWave();
+  }
+}
+function togglePause(){
+  if(state!=='play') return;
+  paused=!paused;
+  $('pauseBtn').textContent = paused?'▶':'❚❚';
+}
+/* fast forward: 1x → 2x → 3x → 1x. The first press is always 2x, which is the
+   one people actually reach for while a wave walks in. */
+function cycleSpeed(){ setSpeed(speed===1?2:speed===2?3:1); }
+function setSpeed(v){
+  speed = v;
+  const b = $('ffBtn');
+  b.querySelector('.ffx').textContent = speed+'x';
+  b.classList.toggle('on', speed>1);
+  b.classList.toggle('max', speed>=3);
+}
+function startRun(){
+  audioInit(); if(AC && AC.state==='suspended') AC.resume();
+  $('menu').classList.add('hidden');
+  $('dead').classList.add('hidden');
+  $('cards').classList.add('hidden');
+  $('shop').classList.add('hidden');
+  newGame();
+  buildAbilBar();
+  document.body.classList.add('playing');
+  state='play'; paused=false; setSpeed(1);
+  $('pauseBtn').textContent='❚❚';
+  banner('DEFEND THE CORE','#7fd4ff');
+  updateHud(0); updatePanel();
+}
+
+/* ================================================================== LOOP = */
+let last = performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt = Math.min(.05, (now-last)/1000);
+  last = now;
+  if(state==='play' && !paused && G.phase!=='cards'){
+    const steps = speed;
+    for(let i=0;i<steps;i++) update(dt);
+    updateHud(dt*steps);
+  } else if(state==='play'){
+    updateHud(dt);
+  }
+  if(G) draw();
+}
+updateMenu();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
