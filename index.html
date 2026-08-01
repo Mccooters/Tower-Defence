@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neon Bastion">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#05060d">
 <title>NEON BASTION — Endless Siege</title>
@@ -17,9 +18,14 @@
   #game{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
   .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
     flex-direction:column;z-index:30;overflow-y:auto;overscroll-behavior:contain;
+    touch-action:pan-y;
     padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));
     background:radial-gradient(ellipse at center,rgba(8,10,26,.88),rgba(2,3,8,.97))}
   .hidden{display:none!important}
+  button,.cbtn,.card,.sitem{touch-action:manipulation}
+  /* instruction text swaps with the input device */
+  body.touch .pconly{display:none}
+  body:not(.touch) .tonly{display:none}
 
   /* ---------------------------------------------------------------- HUD -- */
   #hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
@@ -59,7 +65,7 @@
   .tbtn{position:relative;width:66px;padding:5px 3px 4px;border-radius:6px;cursor:pointer;
     background:rgba(10,16,34,.86);border:1px solid rgba(120,200,255,.24);text-align:center;
     font-family:inherit;color:#cfe9ff;transition:transform .08s,border-color .15s,background .15s}
-  .tbtn:hover{transform:translateY(-2px);border-color:rgba(120,200,255,.6)}
+  @media (hover:hover){ .tbtn:hover{transform:translateY(-2px);border-color:rgba(120,200,255,.6)} }
   .tbtn.sel{border-color:#7ef0ff;background:rgba(20,50,80,.92);box-shadow:0 0 22px rgba(90,220,255,.4)}
   .tbtn.poor{opacity:.45}
   .tbtn.lock{opacity:.32;cursor:not-allowed}
@@ -124,13 +130,24 @@
     font-family:inherit;font-size:14px;font-weight:800;letter-spacing:2px;
     background:rgba(10,16,34,.88);border:1px solid rgba(120,200,255,.32);color:#8fd8ff;
     transition:background .12s,border-color .12s,box-shadow .18s,color .12s}
-  #ffBtn:hover{border-color:rgba(120,200,255,.7)}
+  @media (hover:hover){ #ffBtn:hover{border-color:rgba(120,200,255,.7)} }
   #ffBtn .ffi{font-size:15px;line-height:1}
   #ffBtn .ffx{min-width:22px;text-align:left}
   #ffBtn.on{color:#04121c;border-color:transparent;
     background:linear-gradient(180deg,#7ef0ff,#20a8ff);box-shadow:0 0 28px rgba(60,190,255,.55)}
   #ffBtn.on.max{background:linear-gradient(180deg,#ffe27a,#ffa62b);
     box-shadow:0 0 30px rgba(255,190,60,.6)}
+
+  /* --------------------------------------------- touch placement confirm  */
+  /* ✓ / ✕ pair that floats beside the pending ghost on touch devices */
+  #confirm{position:absolute;left:0;top:0;display:flex;gap:12px;pointer-events:auto;
+    z-index:14;will-change:transform}
+  .okb{width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;font-family:inherit;
+    font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  #okBtn{background:linear-gradient(180deg,#8effc4,#1fd08a);color:#04121c;
+    box-shadow:0 0 26px rgba(60,240,160,.55)}
+  #okBtn:disabled{filter:grayscale(.85);opacity:.45}
+  #noBtn{background:rgba(10,16,34,.92);color:#ff8fa8;border:1px solid #7e3050}
 
   /* -------------------------------------------------------- menus / cards */
   h1{font-size:clamp(34px,7.6vw,80px);letter-spacing:9px;font-weight:800;
@@ -146,7 +163,7 @@
     font-weight:800;letter-spacing:4px;color:#04121c;border:none;border-radius:6px;
     background:linear-gradient(180deg,#7ef0ff,#20a8ff);box-shadow:0 0 34px rgba(60,190,255,.55);
     font-family:inherit;transition:transform .1s,box-shadow .2s}
-  .btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 52px rgba(90,210,255,.8)}
+  @media (hover:hover){ .btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 52px rgba(90,210,255,.8)} }
   .btn.ghost{background:transparent;color:#8fd8ff;border:1px solid #2f6f9e;box-shadow:none;
     padding:9px 22px;font-size:13px;letter-spacing:3px}
   .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -161,7 +178,7 @@
     background:linear-gradient(180deg,rgba(14,22,44,.95),rgba(7,11,24,.95));
     border:1px solid rgba(120,200,255,.3);display:flex;flex-direction:column;align-items:center;
     text-align:center;transition:transform .1s,box-shadow .2s}
-  .card:hover{transform:translateY(-4px)}
+  @media (hover:hover){ .card:hover{transform:translateY(-4px)} }
   .card .ci{font-size:32px;line-height:1.2}
   .card .cr{font-size:9.5px;letter-spacing:3px;font-weight:800;margin-top:2px}
   .card .cn{font-size:16px;font-weight:800;letter-spacing:1.6px;margin-top:5px}
@@ -173,7 +190,7 @@
     max-width:min(920px,95vw)}
   .sitem{width:212px;padding:11px 12px;border-radius:7px;text-align:left;cursor:pointer;
     background:rgba(12,18,38,.9);border:1px solid rgba(120,200,255,.22);font-family:inherit;color:#e8f4ff}
-  .sitem:hover{border-color:rgba(120,200,255,.6)}
+  @media (hover:hover){ .sitem:hover{border-color:rgba(120,200,255,.6)} }
   .sitem .sn{font-size:13.5px;font-weight:800;letter-spacing:1.4px;display:flex;
     justify-content:space-between;align-items:baseline;gap:8px}
   .sitem .slv{color:#8fd8ff;font-size:11.5px;letter-spacing:1px;flex:0 0 auto}
@@ -203,6 +220,49 @@
     #stats{padding-right:118px;font-size:11.5px}
     #res .in{display:none}
     #centerInfo #waveTxt{font-size:19px}
+  }
+
+  /* fingers need bigger targets than a cursor does */
+  @media (pointer:coarse){
+    .cbtn{width:44px;height:44px;font-size:16px}
+    #stats{padding-right:150px}
+    .tbtn{width:64px;padding:7px 3px 6px;flex:0 0 auto}
+    .tbtn .ic{font-size:21px}
+    .tbtn .nm{font-size:10px}
+    .abtn{width:62px;height:62px}
+    .abtn .ic{font-size:22px}
+    .mini-btn{padding:11px 4px;font-size:12.5px}
+    #goBtn{padding:14px 24px;font-size:15px}
+    #ffBtn{padding:14px 18px;font-size:15px}
+    .btn{padding:15px 42px}
+    .btn.ghost{padding:12px 26px}
+    /* the fatter cards overflow even an iPad — one scrollable row, always,
+       kept clear of the notch and home indicator */
+    #buildBar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;
+      max-width:none;left:max(2vw,env(safe-area-inset-left));
+      right:max(2vw,env(safe-area-inset-right));transform:none;
+      padding-bottom:3px;scrollbar-width:none}
+    #buildBar::-webkit-scrollbar{display:none}
+    /* abilities and wave controls ride one row above the palette */
+    #abilBar{bottom:calc(102px + env(safe-area-inset-bottom))}
+    #btmRight{bottom:calc(102px + env(safe-area-inset-bottom))}
+  }
+
+  /* phone-portrait: not enough width for abilities and wave controls to share
+     a row, and the top bar needs to wrap to two lines */
+  @media (max-width:700px) and (pointer:coarse){
+    #topbar{flex-wrap:wrap;row-gap:3px;
+      padding-right:calc(112px + env(safe-area-inset-right))}
+    .lgrp{flex:1 1 100%;max-width:none}
+    #centerInfo{text-align:left}
+    #stats{padding-right:0;font-size:11px;line-height:1.5}
+    #stats div:nth-child(3){display:none}
+    #towerPanel{top:112px}
+    #btmRight{bottom:calc(96px + env(safe-area-inset-bottom))}
+    #abilBar{bottom:calc(162px + env(safe-area-inset-bottom))}
+    #goBtn{padding:12px 14px;font-size:13px;letter-spacing:2px}
+    #ffBtn{padding:12px 12px;font-size:13px}
+    #toast{bottom:calc(236px + env(safe-area-inset-bottom))}
   }
 </style>
 </head>
@@ -248,6 +308,10 @@
       <button class="mini-btn dn" id="tpSell">SELL</button>
     </div>
   </div>
+  <div id="confirm" class="hidden">
+    <button class="okb" id="okBtn">✓</button>
+    <button class="okb" id="noBtn">✕</button>
+  </div>
   <div id="banner"></div>
   <div id="toast"></div>
 </div>
@@ -259,12 +323,21 @@
   <div class="panel">
     <div class="keys">
       <b style="color:#8fd8ff">Hold the core against waves without end.</b><br>
+      <span class="pconly">
       <kbd>LMB</kbd> build / select &nbsp; <kbd>RMB</kbd>+drag or <kbd>WASD</kbd> pan &nbsp;
       <kbd>wheel</kbd> zoom<br>
       <kbd>1</kbd>–<kbd>9</kbd> pick tower &nbsp; <kbd>U</kbd> upgrade &nbsp; <kbd>X</kbd> sell &nbsp;
       <kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> abilities<br>
       <kbd>SPACE</kbd> send wave early (bonus ◆) &nbsp; <kbd>TAB</kbd> fast forward &nbsp;
       <kbd>P</kbd> pause &nbsp; <kbd>ESC</kbd> cancel
+      </span>
+      <span class="tonly">
+      <b>TAP</b> a tower card, tap the map, then <b style="color:#6affd8">✓</b> to build —
+      or <b>DRAG</b> a card straight onto the field<br>
+      <b>DRAG</b> the map to pan · <b>PINCH</b> to zoom · tap a tower to inspect<br>
+      <b style="color:#8effc4">SEND WAVE ▶</b> starts early for bonus ◆ ·
+      <b>▶▶</b> fast forward
+      </span>
     </div>
     <div class="legend">Every wave grants a boon. Towers upgrade forever. The map is different
       every run — roads, rock, ley crystals and portals are all generated fresh.</div>
@@ -315,6 +388,7 @@
   <div class="panel">
     <div class="keys" style="text-align:left">
       <b style="color:#8fd8ff">CONTROLS</b><br>
+      <span class="pconly">
       <kbd>LMB</kbd> place selected tower / select an existing one<br>
       <kbd>RMB</kbd> drag to pan (or <kbd>WASD</kbd> / arrows) · <kbd>wheel</kbd> or pinch to zoom<br>
       <kbd>1</kbd>–<kbd>9</kbd> select tower type · <kbd>U</kbd> upgrade · <kbd>X</kbd> sell ·
@@ -322,6 +396,19 @@
       <kbd>Q</kbd> airstrike · <kbd>E</kbd> cryo pulse · <kbd>R</kbd> overdrive · <kbd>F</kbd> repair core<br>
       <kbd>SPACE</kbd> send wave early · <kbd>TAB</kbd> or the <b style="color:#8fd8ff">▶▶</b>
         button for 2×/3× speed · <kbd>P</kbd> pause<br><br>
+      </span>
+      <span class="tonly">
+      <b>BUILD</b> — tap a tower card, tap the map to drop a ghost, drag the ghost to
+        fine-tune, then <b style="color:#6affd8">✓</b> to build or
+        <b style="color:#ff8fa8">✕</b> to cancel. You can also drag a card straight
+        onto the field.<br>
+      <b>CAMERA</b> — drag with one finger to pan, pinch to zoom.<br>
+      <b>TOWERS</b> — tap one to select it, then UPGRADE / targeting / SELL in its panel.<br>
+      <b>ABILITIES</b> — bottom-left. ✹ STRIKE asks for a target: tap the map, adjust,
+        then <b style="color:#6affd8">✓</b> to fire. The rest fire instantly.<br>
+      <b>WAVES</b> — <b style="color:#8effc4">SEND WAVE ▶</b> starts early for bonus ◆ ·
+        <b>▶▶</b> cycles 1×/2×/3× speed.<br><br>
+      </span>
       <b style="color:#8fd8ff">RULES</b><br>
       • Every hostile walks the roads from the portals to your core — nothing cuts
         across open ground. Cover the lanes and you cover the map.<br>
@@ -370,6 +457,12 @@ const clamp = (v,a,b)=> v<a?a:v>b?b:v;
 const lerp  = (a,b,t)=> a+(b-a)*t;
 const TAU = Math.PI*2;
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+if(IS_TOUCH) document.body.classList.add('touch');
+/* iOS Safari still page-zooms on pinch/double-tap despite the viewport meta —
+   kill the gesture events so only the game camera zooms */
+for(const ev of ['gesturestart','gesturechange','gestureend'])
+  document.addEventListener(ev, e=> e.preventDefault(), {passive:false});
+document.addEventListener('dblclick', e=> e.preventDefault(), {passive:false});
 const MAX_ENEMIES = IS_TOUCH ? 450 : 1100;
 const MAX_SHOTS   = IS_TOUCH ? 700 : 1600;
 
@@ -1590,7 +1683,11 @@ function useAbility(k, wx, wy){
   }
   if(a.cd>0){ SFX.nope(); return; }
   if(k==='strike'){
-    if(wx==null){ G.armed = G.armed==='strike'?null:'strike'; updateAbil(); return; }
+    if(wx==null){
+      G.armed = G.armed==='strike'?null:'strike'; pend = null;
+      if(IS_TOUCH && G.armed) toast('TAP THE MAP TO AIM · ✓ TO FIRE');
+      updateAbil(); return;
+    }
     const dmg = 340*Math.pow(1.26, G.wave-1)*mods.dmg*mods.abilPow;
     const r = 150*Math.sqrt(mods.abilPow);
     splashHit(wx, wy, r, dmg, '#ffbe3d', null);
@@ -2083,8 +2180,12 @@ function draw(){
     const r = (TOWERS[G.sel.k].kind==='aura' ? (G.sel.rngCache||s.rng) : s.rng);
     if(r>0) drawRange(w2sx(G.sel.x), w2sy(G.sel.y), r*z, TOWERS[G.sel.k].color);
   }
-  if(G.place && mouse.on){
-    const tx=Math.floor(s2wx(mouse.x)/T), ty=Math.floor(s2wy(mouse.y)/T);
+  /* the ghost sits under the cursor on desktop, on the pending tap on touch */
+  const ghost = (pend && pend.kind==='place' && G.place) ? pend
+    : (G.place && mouse.on && !IS_TOUCH)
+      ? { tx:Math.floor(s2wx(mouse.x)/T), ty:Math.floor(s2wy(mouse.y)/T) } : null;
+  if(ghost){
+    const {tx,ty} = ghost;
     const ok = inb(tx,ty) && buildable(idx(tx,ty)) && G.scrap>=buyCost(G.place);
     const d=TOWERS[G.place];
     const s=d.S(1+mods.lvl);
@@ -2095,9 +2196,16 @@ function draw(){
     ctx.fillRect(w2sx(tx*T), w2sy(ty*T), T*z, T*z);
     ctx.globalAlpha=1;
   }
-  if(G.armed==='strike' && mouse.on){
+  const aim = (pend && pend.kind==='strike') ? { x:w2sx(pend.wx), y:w2sy(pend.wy) }
+    : (G.armed==='strike' && mouse.on && !IS_TOUCH) ? { x:mouse.x, y:mouse.y } : null;
+  if(aim){
     const r = 150*Math.sqrt(mods.abilPow)*z;
-    drawRange(mouse.x, mouse.y, r, '#ffbe3d');
+    drawRange(aim.x, aim.y, r, '#ffbe3d');
+    ctx.strokeStyle='#ffbe3d'; ctx.globalAlpha=.8; ctx.lineWidth=1.5;
+    ctx.beginPath();
+    ctx.moveTo(aim.x-12,aim.y); ctx.lineTo(aim.x+12,aim.y);
+    ctx.moveTo(aim.x,aim.y-12); ctx.lineTo(aim.x,aim.y+12);
+    ctx.stroke(); ctx.globalAlpha=1;
   }
 
   /* ---- towers ---- */
@@ -2254,6 +2362,33 @@ function draw(){
   }
   ctx.setTransform(DPR,0,0,DPR,0,0);
   drawMini();
+  updateConfirm();
+}
+/* keep the touch ✓/✕ pair pinned beside the pending ghost as the camera moves */
+function updateConfirm(){
+  const el = $('confirm');
+  if(!IS_TOUCH || !pend || !G || state!=='play'){ el.classList.add('hidden'); return; }
+  if(pend.kind==='place' && !G.place){ pend=null; el.classList.add('hidden'); return; }
+  if(pend.kind==='strike' && G.armed!=='strike'){ pend=null; el.classList.add('hidden'); return; }
+  let sx, sy;
+  if(pend.kind==='place'){
+    sx = w2sx((pend.tx+.5)*T);
+    sy = w2sy((pend.ty+.5)*T) + T*cam.z*.5 + 14;
+    $('okBtn').disabled = !(inb(pend.tx,pend.ty) && buildable(idx(pend.tx,pend.ty))
+                            && G.scrap>=buyCost(G.place));
+  } else {
+    sx = w2sx(pend.wx);
+    sy = w2sy(pend.wy) + 26;
+    $('okBtn').disabled = false;
+  }
+  /* two 54px buttons + gap ≈ 120×54 — keep the pair on screen, above the bars.
+     phone-portrait stacks three rows of bottom chrome (top edge H-224);
+     everything else two (H-164) — park the pair just above that edge */
+  const chromeTop = H - (W<=700 ? 224 : 164);
+  const x = clamp(sx-60, 8, W-128);
+  const y = clamp(sy, 64, Math.max(100, chromeTop-60));
+  el.style.transform = `translate(${x|0}px, ${y|0}px)`;
+  el.classList.remove('hidden');
 }
 function drawRange(sx,sy,r,color){
   ctx.strokeStyle=color; ctx.globalAlpha=.30; ctx.lineWidth=1.5;
@@ -2461,7 +2596,35 @@ function buildPalette(){
       `<span class="nm">${d.name}</span>`+
       `<span class="cst">◆${buyCost(k)}</span>`;
     b.title = d.blurb;
-    b.onclick = ()=>{ selectPlace(k); };
+    /* a click that trails a card-drag is the same gesture, not a re-tap */
+    b.onclick = ()=>{ if(performance.now()-palSwallowT < 450) return; selectPlace(k); };
+    if(IS_TOUCH){
+      /* drag a card straight onto the field — ghost rides above the finger */
+      b.addEventListener('pointerdown', e=>{
+        if(!G || !G.unlocked[k]) return;
+        b.setPointerCapture(e.pointerId);
+        palDrag = { k, x0:e.clientX, y0:e.clientY, on:false };
+      });
+      b.addEventListener('pointermove', e=>{
+        if(!palDrag || palDrag.k!==k) return;
+        /* only an upward pull starts a placement — sideways swipes must stay
+           free to scroll the palette row */
+        const dx=e.clientX-palDrag.x0, dy=e.clientY-palDrag.y0;
+        if(!palDrag.on && dy<-16 && Math.abs(dy)>Math.abs(dx)*.6){
+          palDrag.on = true;
+          if(G.place!==k){ G.place=k; G.sel=null; G.armed=null; updatePalette(); updatePanel(); }
+        }
+        if(palDrag.on){
+          const tx = Math.floor(s2wx(e.clientX)/T), ty = Math.floor(s2wy(e.clientY-52)/T);
+          if(inb(tx,ty)) pend = { kind:'place', tx, ty };
+        }
+      });
+      b.addEventListener('pointerup', ()=>{
+        if(palDrag && palDrag.on) palSwallowT = performance.now();
+        palDrag = null;
+      });
+      b.addEventListener('pointercancel', ()=>{ palDrag=null; });
+    }
     bar.appendChild(b);
   });
   updatePalette();
@@ -2488,7 +2651,8 @@ function updatePaletteAffordable(){
 function selectPlace(k){
   if(!G.unlocked[k]){ SFX.nope(); toast(`UNLOCKS AT WAVE ${TOWERS[k].unlock}`); return; }
   G.place = G.place===k ? null : k;
-  G.sel = null; G.armed = null;
+  G.sel = null; G.armed = null; pend = null;
+  if(IS_TOUCH && G.place) toast('TAP THE MAP · ✓ TO BUILD');
   updatePalette(); updatePanel();
 }
 function buildAbilBar(){
@@ -2608,7 +2772,12 @@ const keys = new Set();
 const mouse = { x:0, y:0, on:false };
 let panning=false, panSX=0, panSY=0, panCX=0, panCY=0, moved=0;
 const pointers = new Map();
-let pinchD=0, pinchZ=1;
+let pinchD=0, pinchZ=1, pinchWX=0, pinchWY=0;
+/* touch placement: taps drop a pending ghost that ✓ confirms instead of
+   building blind under a finger */
+let pend=null;                       // {kind:'place',tx,ty} | {kind:'strike',wx,wy}
+let dragGhost=false, dragDX=0, dragDY=0;
+let palDrag=null, palSwallowT=0;     // drag-a-card-onto-the-field state
 
 addEventListener('keydown', e=>{
   if(e.repeat) return;
@@ -2621,7 +2790,7 @@ addEventListener('keydown', e=>{
   const n = e.key && e.key.length===1 ? '123456789'.indexOf(e.key) : -1;
   if(n>=0 && n<TKEYS.length){ selectPlace(TKEYS[n]); e.preventDefault(); return; }
   switch(e.code){
-    case 'Escape': G.place=null; G.sel=null; G.armed=null; updatePalette(); updatePanel(); break;
+    case 'Escape': G.place=null; G.sel=null; G.armed=null; pend=null; updatePalette(); updatePanel(); break;
     case 'KeyU': if(G.sel) upgradeTower(G.sel); break;
     case 'KeyX': if(G.sel) sellTower(G.sel); break;
     case 'KeyT': if(G.sel){ G.sel.mode=(G.sel.mode+1)%3; updatePanel(); } break;
@@ -2646,14 +2815,21 @@ cv.addEventListener('pointerdown', e=>{
   if(pointers.size===2){
     const [a,b]=[...pointers.values()];
     pinchD = Math.hypot(a.x-b.x, a.y-b.y); pinchZ = cam.tz;
-    panning=false; return;
+    /* anchor: the world point under the pinch midpoint stays under it */
+    pinchWX = s2wx((a.x+b.x)/2); pinchWY = s2wy((a.y+b.y)/2);
+    panning=false; dragGhost=false; return;
   }
-  moved=0;
-  if(e.button===2 || e.button===1 || (IS_TOUCH && G && G.place===null && G.armed===null)){
-    panning=true; panSX=e.clientX; panSY=e.clientY; panCX=cam.tx; panCY=cam.ty;
-  } else if(e.button===0){
-    panning=true; panSX=e.clientX; panSY=e.clientY; panCX=cam.tx; panCY=cam.ty;
+  moved=0; dragGhost=false;
+  /* a touch landing on the pending ghost grabs it to fine-tune */
+  if(IS_TOUCH && pend && state==='play' && G){
+    const gx = pend.kind==='place' ? w2sx((pend.tx+.5)*T) : w2sx(pend.wx);
+    const gy = pend.kind==='place' ? w2sy((pend.ty+.5)*T) : w2sy(pend.wy);
+    if(Math.hypot(e.clientX-gx, e.clientY-gy) < Math.max(36, T*cam.z*.8)){
+      dragGhost=true; dragDX=gx-e.clientX; dragDY=gy-e.clientY;
+      return;
+    }
   }
+  panning=true; panSX=e.clientX; panSY=e.clientY; panCX=cam.tx; panCY=cam.ty;
 });
 cv.addEventListener('pointermove', e=>{
   mouse.x=e.clientX; mouse.y=e.clientY; mouse.on=true;
@@ -2661,7 +2837,22 @@ cv.addEventListener('pointermove', e=>{
   if(pointers.size===2){
     const [a,b]=[...pointers.values()];
     const d = Math.hypot(a.x-b.x, a.y-b.y);
-    if(pinchD>0){ cam.tz = clamp(pinchZ * d/pinchD, .35, 2.2); clampCam(); }
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    if(pinchD>0){
+      cam.tz = clamp(pinchZ * d/pinchD, .35, 2.2);
+      cam.tx = pinchWX - (mx-W/2)/cam.tz;      // zoom about the fingers,
+      cam.ty = pinchWY - (my-H/2)/cam.tz;      // and two-finger drag pans
+      clampCam();
+      cam.x=cam.tx; cam.y=cam.ty; cam.z=cam.tz;
+    }
+    return;
+  }
+  if(dragGhost && pend){
+    const px=e.clientX+dragDX, py=e.clientY+dragDY;
+    if(pend.kind==='place'){
+      const tx=Math.floor(s2wx(px)/T), ty=Math.floor(s2wy(py)/T);
+      if(inb(tx,ty)){ pend.tx=tx; pend.ty=ty; }
+    } else { pend.wx=s2wx(px); pend.wy=s2wy(py); }
     return;
   }
   if(panning){
@@ -2676,14 +2867,15 @@ cv.addEventListener('pointermove', e=>{
 cv.addEventListener('pointerup', e=>{
   pointers.delete(e.pointerId);
   if(pointers.size<2) pinchD=0;
-  const wasPanning = panning;
-  panning=false;
+  const wasGhost = dragGhost;
+  dragGhost=false; panning=false;
   if(state!=='play' || !G) return;
+  if(wasGhost) return;                   // the ghost was moved, nothing to click
   if(moved>7) return;                    // that was a drag, not a click
-  if(e.button===2 || e.button===1){ G.place=null; G.armed=null; G.sel=null; updatePalette(); updatePanel(); return; }
+  if(e.button===2 || e.button===1){ G.place=null; G.armed=null; G.sel=null; pend=null; updatePalette(); updatePanel(); return; }
   clickWorld(e.clientX, e.clientY);
 });
-cv.addEventListener('pointercancel', e=>{ pointers.delete(e.pointerId); panning=false; });
+cv.addEventListener('pointercancel', e=>{ pointers.delete(e.pointerId); panning=false; dragGhost=false; });
 cv.addEventListener('pointerleave', ()=>{ mouse.on=false; });
 cv.addEventListener('wheel', e=>{
   e.preventDefault();
@@ -2698,11 +2890,17 @@ cv.addEventListener('wheel', e=>{
 
 function clickWorld(sx, sy){
   const wx = s2wx(sx), wy = s2wy(sy);
-  if(G.armed==='strike'){ useAbility('strike', wx, wy); return; }
+  if(G.armed==='strike'){
+    /* touch: park the reticle and wait for ✓ — a stray tap must not burn the cd */
+    if(IS_TOUCH){ pend = { kind:'strike', wx, wy }; return; }
+    useAbility('strike', wx, wy); return;
+  }
   const tx = Math.floor(wx/T), ty = Math.floor(wy/T);
   if(!inb(tx,ty)) return;
   const i = idx(tx,ty);
   if(G.place){
+    /* touch: drop/move the pending ghost and wait for ✓ */
+    if(IS_TOUCH){ pend = { kind:'place', tx, ty }; return; }
     if(placeTower(G.place, tx, ty)){
       if(G.scrap < buyCost(G.place)) { G.place=null; updatePalette(); }
     }
@@ -2712,6 +2910,25 @@ function clickWorld(sx, sy){
   if(ti>0){ G.sel = towers[ti-1]; updatePanel(); }
   else { G.sel = null; updatePanel(); }
 }
+
+/* touch confirm pair: ✓ commits the pending build / strike, ✕ cancels out */
+$('okBtn').onclick = ()=>{
+  if(!pend || !G) return;
+  if(pend.kind==='place'){
+    if(!G.place){ pend=null; return; }
+    if(placeTower(G.place, pend.tx, pend.ty)){
+      pend=null;
+      if(G.scrap < buyCost(G.place)){ G.place=null; updatePalette(); }
+    }
+  } else {
+    useAbility('strike', pend.wx, pend.wy);
+    pend=null;
+  }
+};
+$('noBtn').onclick = ()=>{
+  pend=null; G.place=null; G.armed=null;
+  updatePalette(); updateAbil(); updatePanel();
+};
 
 /* minimap click-to-jump */
 miniCv.addEventListener('pointerdown', e=>{
@@ -2798,6 +3015,7 @@ function startRun(){
   $('shop').classList.add('hidden');
   newGame();
   buildAbilBar();
+  pend=null; palDrag=null; dragGhost=false;
   document.body.classList.add('playing');
   state='play'; paused=false; setSpeed(1);
   $('pauseBtn').textContent='❚❚';
