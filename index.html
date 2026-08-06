@@ -969,9 +969,12 @@ const TOWERS = {
     S:l=>({ dmg:0, cd:9e9, rng:150+l*5, buffD:.22+l*.028, buffR:.10+l*.014 }),
     txt:s=>`+${(s.buffD*100)|0}% dmg · +${(s.buffR*100)|0}% rate · rng ${s.rng|0}` },
 
-  singularity:{ name:'SINGULARITY', ic:'◉', color:'#c48cff', cost:900, unlock:28, kind:'field',
+  singularity:{ name:'SINGULARITY', ic:'◉', color:'#c48cff', cost:1000, unlock:30, kind:'field',
     blurb:'Gravity well. Drags hostiles in and grinds them apart.',
-    S:l=>({ dps:130*Math.pow(1.19,l-1), cd:0, rng:150+l*3.4, pull:70+l*2.2 }),
+    /* a field weapon hits everything in range at once, so its per-target dps is
+       kept modest and it now scales at the same 1.165/level as the shooters
+       (was 1.19 — it used to simply out-scale every other tower). */
+    S:l=>({ dps:80*Math.pow(1.165,l-1), cd:0, rng:132+l*2.8, pull:52+l*1.5 }),
     txt:s=>`${fmt(s.dps)} dps field · pull ${s.pull|0} · rng ${s.rng|0}` },
 };
 const TKEYS = Object.keys(TOWERS);
@@ -995,7 +998,7 @@ const ETYPES = {
   wraith: { name:'Wraith',  r:12, hp:2.0,  spd:172, color:'#b78bff', bounty:2.7, from:19, dart:1, blink:1 },
   warden: { name:'Warden',  r:13, hp:2.8,  spd:68,  color:'#c9ff6a', bounty:3.0, from:21, warden:1 },
   titan:  { name:'Titan',   r:22, hp:16,   spd:48,  color:'#ff3e6d', bounty:6,   from:23, shield:.30, enrage:1 },
-  boss:   { name:'HERALD',  r:34, hp:120,  spd:42,  color:'#ff2f6e', bounty:34,  from:9999, boss:1, shield:.35, enrage:1 },
+  boss:   { name:'HERALD',  r:34, hp:100,  spd:42,  color:'#ff2f6e', bounty:34,  from:9999, boss:1, shield:.35, enrage:1 },
 };
 
 /* Wave-scaled numbers — everything here compounds without limit.
@@ -1007,7 +1010,11 @@ const ETYPES = {
    Net effect: the player pulls ahead through the mid game and the curve
    catches back up somewhere past wave 45. */
 const HP_BASE    = 14, BOUNTY_BASE = 3;
-const hpScale    = w => Math.exp(.195*(w-1) + .0013*(w-1)*(w-1));
+/* HP still compounds forever, but the quadratic term is small: growth eases from
+   ~19%/wave early to ~26%/wave at wave 80, staying just under how fast the
+   player's income + boons compound. Before, the quadratic ran HP to ~52%/wave
+   by wave 80 — enemies simply outran any amount of damage and became unkillable. */
+const hpScale    = w => Math.exp(.19*(w-1) + .0003*(w-1)*(w-1));
 const bountyScale= w => Math.pow(1.20, w-1) * (1 + (w-1)*.10);
 const coreDmg    = w => 2 + w*.6;
 const waveCash   = w => Math.round(90 * Math.pow(1.20, w-1));
@@ -1243,7 +1250,7 @@ function buildWave(w){
     const nb = 1 + Math.floor(w/30);
     for(let i=0;i<nb;i++){
       q.push({ t: 4+i*3.5, kind:'boss', p:pick(active), w, elite:false,
-               hpMul: 1 + Math.floor(w/10)*.35 });
+               hpMul: 1 + Math.floor(w/10)*.24 });
     }
   }
   q.sort((a,b)=>a.t-b.t);
